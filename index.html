@@ -14,7 +14,7 @@ html{scroll-padding-top:74px}
 body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.68 Spectral,Georgia,serif;overflow-x:clip}
 .band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .col{max-width:780px;margin:0 auto}.wide{max-width:1100px;margin:26px auto}
-.topbar.band{padding-inline:max(5vw,16px,calc((100vw - 1100px)/2))}
+.topbar.band{padding-inline:max(5vw,16px,calc((100% - 1100px)/2))}
 .topbar{position:sticky;top:0;z-index:9;display:flex;gap:30px;align-items:stretch;height:60px;background:rgb(255 255 255/.95);border-bottom:1px solid var(--rule);font:500 19px Inter,sans-serif;overflow-x:auto;scrollbar-width:none}
 .topbar a{display:flex;align-items:center;color:var(--mute);text-decoration:none;white-space:nowrap;border-block:3px solid transparent;transition:color .2s,border-color .2s}.topbar a:hover{color:var(--ink)}.topbar a[aria-current]{color:var(--eq);border-bottom-color:var(--eq)}
 .topbar .home{margin-right:auto;gap:11px;font:600 26px Spectral,serif;color:var(--ink)}.home svg{width:24px;height:24px;flex:none}
@@ -104,6 +104,8 @@ footer{padding-block:26px 56px;font:16px/1.6 Inter,sans-serif;color:var(--mute)}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.ctl{flex-wrap:wrap}.ctl .pipe{order:3;flex:1 0 100%;grid-template-columns:repeat(4,minmax(0,1fr))}.mb,.wg{grid-template-columns:minmax(0,1fr);gap:12px}.pg{grid-template:"k" auto "v" auto "c" 270px/minmax(0,1fr)}.wc{grid-template-columns:minmax(0,1fr);gap:4px}.wins button{display:block}.topbar{gap:20px;font-size:17px}.topbar .home{display:none}}
 @media(max-width:600px){body{font-size:19px}h3{font-size:19px}.dek,.lead{font-size:21px}.cap,.read,.wins{font-size:16px}.seg button,.btn{font-size:15px}#say,#micT{font-size:17px}table{width:100%;margin-inline:0}.pl{padding:12px}#pbS text,#gS text,#rS text,#wS text{font-size:13px}#gR,#rR,#wR{font-size:15px}.hero{padding:12px}#mp{--zh:270px;padding:12px}#qz{padding:8px}#qz .seg button{font-size:13px;padding:4px 8px}.wire{font-size:13px}.pc{gap:7px}.pc>div{padding:9px 8px;border-radius:11px}.pc h4{font-size:14px}.pc p{font-size:13px;margin:4px 0 8px}.pc p b{display:block;font-size:25px;margin:0 0 3px}.codes{gap:2px}.codes i{border-radius:2px}#pbR{font-size:16px}.fk{grid-template:"sp ga" auto "cv cv" 280px "em sh" auto/1fr auto;gap:8px 12px}.hr{display:contents}.hr em{display:none}.sp{grid-area:sp}.ga{grid-area:ga;text-align:right}.sh{grid-area:sh}.sh b::before{content:"× "}#heroC{grid-area:cv}.hb.sp{height:auto;margin:0}.hb b{font-size:18px}.hb i{width:40px;height:40px}.hg{grid-template-columns:86px minmax(0,1fr);gap:0 8px}.hl>*{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;font-size:13px}.hl b{font-size:16px}.hl i{width:34px;height:34px}.hl div i{display:none}#say{min-height:100px}h2{font-size:30px;margin-top:60px}table{border-spacing:3px;font-size:13px}td{padding:8px 6px}th{padding:4px 2px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* overall size on computers: 1 = original */
+@media(min-width:761px){html{zoom:.85}}
 </style></head><body>
 <nav class="topbar band" aria-label="Sections"><a class="home" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#00796a"><rect x="1" y="11" width="4" height="11" rx="1"/><rect x="13" y="8" width="4" height="14" rx="1"/><rect x="19" y="14" width="4" height="8" rx="1"/></g><rect x="7" y="2" width="4" height="20" rx="1" fill="#c4500a"/></svg>The Equalizer</a><a href="#problem">Problem</a><a href="#method">Method</a><a href="#results">Results</a><a href="#cite">Cite</a><a href="#refs">References</a></nav>
 
@@ -253,6 +255,8 @@ const sgn=(v,d)=>(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(d),neg=v=>String(v).
 function seg(id,opts,cur,cb){const el=$(id);if(opts)el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
   const set=v=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));set(cur);
   el.onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);cb(b.dataset.v)}};return set}
+// pointer position in the element's own pixels, whatever the scale of the page
+function at(el,e){const r=el.getBoundingClientRect(),k=el.clientWidth/r.width||1;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]}
 function fit(cv){const d=devicePixelRatio||1,w=cv.clientWidth||1,h=cv.clientHeight||1;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return[c,w,h]}
 
 // title: letters and bars move like the bands of an equalizer, only under the pointer
@@ -360,7 +364,7 @@ function chart(s,o){const W=s.clientWidth,H=s.clientHeight||+s.getAttribute('hei
   else{lab.sort((a,b)=>a.y-b.y);for(let i=1;i<lab.length;i++)lab[i].y=Math.max(lab[i].y,lab[i-1].y+(o.big?24:20));const over=lab[lab.length-1].y-(H-B);if(over>0)lab.forEach(l=>l.y-=over);h+=lab.map(l=>`<text x="${W-R+12}" y="${f(l.y+5)}" style="fill:${l.c};font-size:${o.big?18:15}px;font-weight:${l.dim?500:600}">${l.n}</text>`).join('')}
   if(o.arrow){const[a,b]=o.arrow,p=[X(a[0]),Y(a[1])],q=[X(b[0]),Y(b[1])],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1,u=[dx/l,dy/l],e=[q[0]-u[0]*11,q[1]-u[1]*11],st=[p[0]+u[0]*9,p[1]+u[1]*9];h+=`<path d="M${st.map(f)}L${e.map(f)}" stroke="${COL.ink}" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M${e.map(f)}l${f(-u[0]*10-u[1]*6)},${f(-u[1]*10+u[0]*6)}l${f(u[1]*12)},${f(-u[0]*12)}z" fill="${COL.ink}"/>`}
   s.innerHTML=h;s.style.touchAction='pan-y';s.style.cursor='crosshair';
-  s.onpointermove=s.onpointerdown=e=>{const r=s.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  s.onpointermove=s.onpointerdown=e=>{const[mx,my]=at(s,e);
    if(o.xs){let b=1e9,hit;o.series.forEach((q,si)=>q.p.forEach((v,i)=>{const d=Math.hypot(X((q.x||o.x)[i])-mx,Y(v)-my);if(d<b){b=d;hit=[si,i]}}));if(b<60&&(!o.sel||hit[0]!==o.sel[0]||hit[1]!==o.sel[1]))o.on(hit);return}
    if(o.click&&e.type!=='pointerdown')return;let j=0;o.x.forEach((v,i)=>{if(Math.abs(X(v)-mx)<Math.abs(X(o.x[j])-mx))j=i});if(j!==o.cur)o.on(j)}}
 function scale(vals,n=5){let lo=Math.min(...vals),hi=Math.max(...vals);const p=(hi-lo)*.06||.01;lo-=p;hi+=p;const r=(hi-lo)/n,e=10**Math.floor(Math.log10(r)),st=[1,2,2.5,5,10].find(k=>k*e>=r)*e,t=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)t.push(v);const d=Math.max(0,Math.ceil(-Math.log10(st)-1e-9)+(Math.abs(st/e-2.5)<1e-6?1:0));return{lo,hi,yt:t,yf:v=>v.toFixed(d)}}
@@ -383,7 +387,7 @@ const cfgName=(c,k)=>c==='big'||c==='enc'?`${CFG[c][k]} entries`:`${CFG[c][k]} s
   if(!st)h+=`<text transform="translate(16 ${(T+PH-B)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">${MN.find(q=>q[0]===m)[1]}${m==='mcd'?' (dB)':''}</text>`;
   h+=`<text x="${f(st?L+(W-L-RP)/2:(L+W-RP)/2)}" y="${st?842:PH-10}" text-anchor="middle" style="font-weight:600">input volume (dB)</text>`;
   svg.innerHTML=h;svg.style.touchAction='pan-y';svg.style.cursor='crosshair';
-  svg.onpointermove=svg.onpointerdown=e=>{const b=svg.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top,j=st?Math.max(0,Math.min(2,Math.floor(my/280))):Math.max(0,Math.min(2,Math.floor((mx-L)/PW))),q=P[j],ni=Math.max(0,Math.min(12,Math.round((mx-q.x)/q.w*12)));let z=0;S.forEach((o,a)=>{if(Math.abs(Y(o[q.s][ni])+q.y-my)<Math.abs(Y(S[z][q.s][ni])+q.y-my))z=a});if(z!==hk||ni!==i){hk=z;i=ni;draw()}};
+  svg.onpointermove=svg.onpointerdown=e=>{const[mx,my]=at(svg,e),j=st?Math.max(0,Math.min(2,Math.floor(my/280))):Math.max(0,Math.min(2,Math.floor((mx-L)/PW))),q=P[j],ni=Math.max(0,Math.min(12,Math.round((mx-q.x)/q.w*12)));let z=0;S.forEach((o,a)=>{if(Math.abs(Y(o[q.s][ni])+q.y-my)<Math.abs(Y(S[z][q.s][ni])+q.y-my))z=a});if(z!==hk||ni!==i){hk=z;i=ni;draw()}};
   svg.onpointerleave=e=>{if(e.pointerType==='mouse'){hk=null;draw()}};
   if(hk==null){const d=s=>Math.max(...S.map(q=>Math.max(...q[s])-Math.min(...q[s])));$('#gR').innerHTML=`<b>Largest change with the volume:</b> ${MS.map(s=>{const v=d(s),t=10**-dg[m];return`<span style="color:${COL[s]};font-weight:600">${SN[s]} ${v<t?'under '+t.toFixed(dg[m]):v.toFixed(dg[m])}</span>`}).join(' · ')} ${un[m]}. Darker means ${c==='dac'?'more stages':'a larger dictionary'}. Point at a curve to follow the same ${c==='dac'?'number of stages':'size'} in the three charts.`}else read(S[hk],hk)}
  function draw(){if(k==='all')return drawAll();svg.setAttribute('height',470);svg.onpointerleave=null;const S=G[c][m],sc=scale(S.flatMap(q=>[...q.base,...q.aug,...q.eq])),q=S[k];
@@ -409,7 +413,7 @@ const cfgName=(c,k)=>c==='big'||c==='enc'?`${CFG[c][k]} entries`:`${CFG[c][k]} s
   svg.innerHTML=h;
   const line=(o,s,k)=>`<b>${NM[o]}</b> <span style="color:${COL[s]};font-weight:600">${SN[s]}</span> (${cfgName(o,k)}, ${kb(rt(o,s,k))}): PESQ ${val(o,s,k,'pesq').toFixed(2)}, STOI ${val(o,s,k,'stoi').toFixed(3)}, MCD ${val(o,s,k,'mcd').toFixed(2)} dB`;
   $('#rR').innerHTML=hot?line(...hot):pr?`From ${line(pr.c,...pr.a)}<br>to ${line(pr.c,...pr.b)}${pr.c==='dac'?' (slightly worse MCD)':''}`:'Point at a line to read its values.';
-  svg.onpointermove=svg.onpointerdown=e=>{const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let b=34,z=null;O.forEach(o=>K.forEach(s=>{for(let k=0;k<4;k++){const d=Math.hypot(X(rt(o,s,k))-mx,Y(val(o,s,k))-my);if(d<b){b=d;z=[o,s,k]}}}));if(String(z)!==String(hot)){hot=z;draw()}};svg.onpointerleave=()=>{if(hot){hot=null;draw()}}}
+  svg.onpointermove=svg.onpointerdown=e=>{const[mx,my]=at(svg,e);let b=34,z=null;O.forEach(o=>K.forEach(s=>{for(let k=0;k<4;k++){const d=Math.hypot(X(rt(o,s,k))-mx,Y(val(o,s,k))-my);if(d<b){b=d;z=[o,s,k]}}}));if(String(z)!==String(hot)){hot=z;draw()}};svg.onpointerleave=()=>{if(hot){hot=null;draw()}}}
  svg.style.touchAction='pan-y';function setWin(w){win=w;document.querySelectorAll('#wins button').forEach((b,i)=>b.setAttribute('aria-pressed',i===w))}
  const sc=seg('#rC',[['all','All codecs'],['big','BigCodec'],['enc','EnCodec'],['dac','DAC']],c,v=>{c=v;hot=null;setWin(-1);draw()}),sm=seg('#rM',MN,m,v=>{m=v;hot=null;draw()});
  $('#wins').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=+b.dataset.i;hot=null;setWin(w===win?-1:w);c='all';m='pesq';sc(c);sm(m);draw()};setWin(-1);const ro=new ResizeObserver(draw);ro.observe(svg)}
@@ -499,7 +503,7 @@ function quant(){const s=$('#qS'),W=s.clientWidth||600,H=s.clientHeight||200,f=v
   s.innerHTML=h;s.setAttribute('role','img');s.setAttribute('aria-label','Gains of the recording and their 16 levels. Point at a moment, or use the left and right arrow keys');s.style.cursor='crosshair';s.style.touchAction='pan-y';
   const aud=g.filter(v=>v>.01),err=aud.map(v=>Math.abs(lev(code(v))/v-1)).sort((a,b)=>a-b),med=err[err.length>>1],lost=aud.filter(v=>code(v)===0).length,pc=v=>(v*100).toFixed(v<.1?1:0)+'%';
   I.innerHTML=`<div class="bits g"><b>Code sent</b>${[...q.toString(2).padStart(4,'0')].map(b=>`<i>${b}</i>`).join('')}</div><p><b>${pc(u)}</b> of the loudest, decoded as <b>${pc(d)}</b>.</p><p>Above 1% of the loudest: typical error <b>${Math.round(med*100)}%</b>, <b>${lost} of ${aud.length}</b> gains rounded to silence.</p>`;
-  const put=e=>{const b=s.getBoundingClientRect(),k=Math.max(0,Math.min(n-1,Math.floor((e.clientX-b.left-L)/bw)));if(k!==fsel){fsel=k;quant()}};s.onpointermove=put;s.onpointerdown=e=>{halt();put(e)};s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();fsel=Math.max(0,Math.min(n-1,fsel+d));quant()}}}
+  const put=e=>{const k=Math.max(0,Math.min(n-1,Math.floor((at(s,e)[0]-L)/bw)));if(k!==fsel){fsel=k;quant()}};s.onpointermove=put;s.onpointerdown=e=>{halt();put(e)};s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();fsel=Math.max(0,Math.min(n-1,fsel+d));quant()}}}
 const roQ=new ResizeObserver(()=>{if(E0&&mo.length&&(step===4||step===5))quant()});roQ.observe($('#qz'));
 const ACT=[['a','b'],['c'],['c','d'],['d','e'],['f'],['q'],['q','g','h']];
 function light(){document.querySelectorAll('#ov g[data-k]').forEach(g=>g.style.opacity=ACT[step].includes(g.dataset.k)?1:.3);const m=$('#map');if(m.scrollWidth>m.clientWidth+4){const c=[60,180,240,350,594,594,1000][step]/1200*m.scrollWidth;m.scrollTo({left:c-m.clientWidth/2,behavior:still?'auto':'smooth'})}}
@@ -521,7 +525,7 @@ function ov(){if(!E0||!mo.length)return;const H0=E0.H,m0=mo[mi],a=(m0+1)*H0,n=3*
    `<g data-k="z" data-s="2" style="pointer-events:none">${''}</g>`+lab(240,'Equalize','cut, divide, add back')+num(112,62,1);light()}
 $('#ov').onclick=e=>{const g=e.target.closest('g[data-s]');if(g){halt();go(+g.dataset.s);frame()}};
 // bring the whole panel into view when it fits the screen
-function frame(){const q=$('#mp').getBoundingClientRect();if(innerWidth>760&&(q.top<62||q.bottom>innerHeight))scrollBy({top:q.top-60-Math.max(4,Math.min(12,(innerHeight-60-q.height)/2)),behavior:still?'auto':'smooth'})}
+function frame(){const q=$('#mp').getBoundingClientRect(),nv=$('.topbar').getBoundingClientRect().height;if(innerWidth>760&&(q.top<nv+2||q.bottom>innerHeight))scrollBy({top:q.top-nv-Math.max(4,Math.min(12,(innerHeight-nv-q.height)/2)),behavior:still?'auto':'smooth'})}
 let runT=0;function halt(){clearTimeout(runT);runT=0;$('#run').textContent='▶ Play all'}
 $('#run').onclick=()=>{if(runT){halt();return}frame();$('#run').textContent='❚❚ Pause';let k=step===6?0:step;(function f(){go(k);if(++k<7)runT=setTimeout(f,3800);else runT=setTimeout(halt,1500)})()};
 function go(i,now){step=i;light();const Z=i===4||i===5;$('#qz').hidden=$('#qI').hidden=!Z;$('#micC').style.display=Z?'none':'';if(Z)quant();document.querySelectorAll('#pipe button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));if(mo.length)$('#micT').innerHTML=TX[i]([0,1,2,3].map(k=>E0.g[mo[mi]+k]));
