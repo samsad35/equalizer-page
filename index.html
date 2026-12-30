@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Equalizer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%2300796a'%3E%3Crect x='1' y='11' width='4' height='11' rx='1'/%3E%3Crect x='13' y='8' width='4' height='14' rx='1'/%3E%3Crect x='19' y='14' width='4' height='8' rx='1'/%3E%3C/g%3E%3Crect x='7' y='2' width='4' height='20' rx='1' fill='%23c4500a'/%3E%3C/svg%3E">
+<meta name="description" content="An interactive research explainer about shape-gain decomposition in neural speech codecs. Watch a real recording split into a loudness curve and a steady shape, change its volume, click through a live overview of the method, and explore the paper's results as live charts. Looks like a light journal article with playable figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Light page by request: one palette. Teal = The Equalizer, blue = Base, orange = Base-GainAug, as in the paper. */
+:root{color-scheme:light;--bg:#fff;--ink:#10201d;--mute:#54635f;--rule:#dfe7e5;--line:#93a5a0;--panel:#f2f7f5;--eq:#00796a;--base:#2464a2;--aug:#c4500a;--vio:#7340a0;--tint:#d9efea}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:74px}
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.68 Spectral,Georgia,serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.col{max-width:780px;margin:0 auto}.wide{max-width:1100px;margin:26px auto}
+.topbar.band{padding-inline:max(5vw,16px,calc((100vw - 1100px)/2))}
+.topbar{position:sticky;top:0;z-index:9;display:flex;gap:30px;align-items:stretch;height:60px;background:rgb(255 255 255/.95);border-bottom:1px solid var(--rule);font:500 19px Inter,sans-serif;overflow-x:auto;scrollbar-width:none}
+.topbar a{display:flex;align-items:center;color:var(--mute);text-decoration:none;white-space:nowrap;border-block:3px solid transparent;transition:color .2s,border-color .2s}.topbar a:hover{color:var(--ink)}.topbar a[aria-current]{color:var(--eq);border-bottom-color:var(--eq)}
+.topbar .home{margin-right:auto;gap:11px;font:600 26px Spectral,serif;color:var(--ink)}.home svg{width:24px;height:24px;flex:none}
+header{padding-block:clamp(26px,4.5vw,54px) 0}
+h1{font:600 clamp(42px,8vw,76px)/1.05 Spectral,serif;letter-spacing:-.02em;margin:0 0 12px}
+#ttl{display:inline-block;position:relative;white-space:nowrap;cursor:pointer;touch-action:pan-y}
+#ttl i{display:inline-block;font-style:normal;transform-origin:50% 78%;will-change:transform}
+#ttl canvas{position:absolute;left:0;top:96%;width:100%;height:.42em;pointer-events:none}h1{padding-bottom:.42em}
+.dek{font-size:23px;line-height:1.45;color:var(--mute);margin:0 0 10px;text-wrap:pretty}
+.meta{display:flex;flex-wrap:wrap;gap:12px 64px;border-block:1px solid var(--rule);padding:13px 0;margin:20px 0 6px;font:17px/1.45 Inter,sans-serif}
+.meta small{font-size:14px;color:var(--mute)}.meta span{display:block;font-weight:600;font-size:15px;color:var(--mute)}
+h2{font:600 36px/1.15 Spectral,serif;letter-spacing:-.01em;margin:78px 0 14px;text-wrap:balance}
+h3{font:600 21px/1.35 Inter,sans-serif;margin:34px 0 8px}
+p{margin:0 0 18px;text-wrap:pretty}a{color:var(--eq)}
+.lead{font-size:24px;line-height:1.45;font-style:italic;color:var(--mute)}
+.cap{font:17px/1.55 Inter,sans-serif;color:var(--mute);max-width:860px;margin:14px 0 0}.cap b,.read b{color:var(--ink);font-weight:600}
+.pl{background:var(--panel);border-radius:16px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.lab{font:600 15px Inter,sans-serif;color:var(--mute)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:#e1eae7}
+.seg button{font:500 16px Inter,sans-serif;padding:8px 13px;min-height:42px;border:0;border-radius:9px;background:none;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #10201d33}
+.seg button:hover{color:var(--ink)}
+.btn{font:500 16px Inter,sans-serif;padding:9px 15px;min-height:42px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn[aria-pressed=true]{background:var(--eq);border-color:var(--eq);color:#fff}
+.pp{font:600 17px Inter,sans-serif;min-height:46px;min-width:112px;padding:6px 20px;border:0;border-radius:99px;background:var(--eq);color:#fff;cursor:pointer}.pp:hover{background:#00665a}
+:focus-visible{outline:2px solid var(--eq);outline-offset:2px}
+.read{font:17px/1.5 Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+canvas,svg.ch{display:block;width:100%}
+#pbS,#gS,#rS,#wS{background:#fff;border-radius:14px}#gR,#rR,#wR{font-size:19px}
+svg text{font:14px Inter,sans-serif;fill:var(--mute)}#pbS text,#gS text,#rS text,#wS text{font-size:16px;fill:#2c3c38}
+#heroC{height:250px;cursor:ew-resize;border-radius:6px;touch-action:pan-y}
+.hero{background:var(--tint);border-radius:20px;padding:20px 22px}
+.hg{display:grid;grid-template-columns:176px minmax(0,1fr);gap:0 18px}
+.hl{display:grid;grid-template-rows:36fr 28fr 36fr}.hl>*{display:flex;gap:12px;align-items:center;text-align:left;border:0;background:none;padding:0;font:500 15px/1.25 Inter,sans-serif;color:var(--mute)}.hl button{cursor:pointer}
+.hl b{display:block;font-size:21px;font-weight:600;color:var(--k)}.hl i{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 15px Inter,sans-serif;color:#fff;background:var(--k)}.hl div i{background:none;color:var(--k);font-size:30px}.hl button:hover i{filter:brightness(1.25)}
+.vol{display:flex;align-items:center;gap:12px;flex:1 1 280px;font:600 16px Inter,sans-serif;color:var(--mute)}.vol output{min-width:52px;color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.fader{appearance:none;-webkit-appearance:none;flex:1;height:44px;margin:0;cursor:grab;background:linear-gradient(transparent 19px,#a9cfc7 19px 25px,transparent 25px)}
+.fader::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:40px;border-radius:7px;border:0;background:linear-gradient(90deg,#c4500a 45%,#fff 45% 55%,#a84307 55%);box-shadow:0 2px 5px #10201d55}
+.fader::-moz-range-thumb{width:24px;height:40px;border-radius:7px;border:0;background:linear-gradient(90deg,#c4500a 45%,#fff 45% 55%,#a84307 55%);box-shadow:0 2px 5px #10201d55}
+#say{font:19px/1.5 Inter,sans-serif;min-height:40px;margin:0}
+#clip button{font-size:15px;padding:6px 11px}
+.map{overflow-x:auto;margin-bottom:14px}#ov{display:block;width:100%;min-width:940px}#ov g[data-s]{cursor:pointer;transition:opacity .4s}#ov text{font-size:16px}
+#pbV{display:block;width:100%;max-width:340px;margin:0 auto}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:center}
+.codes{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:330px;margin:0 auto}
+.codes i{aspect-ratio:1;border-radius:4px;background:var(--c);transition:background .25s,transform .25s}
+.codes i.x{background:#fff;box-shadow:inset 0 0 0 1.5px #c9d5d2;transform:scale(.8)}
+.big{font:600 40px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;margin:0 0 4px}
+#mp{--zh:clamp(242px,calc(100svh - 413px),330px);padding:14px 18px 18px}#mp .map{margin-bottom:8px}
+.ctl{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.ctl .pp{min-height:42px;font-size:16px;padding:6px 14px}.ctl .pipe{flex:1}
+.pipe{display:grid;grid-template-columns:repeat(7,auto);gap:4px}
+.pipe button{font:600 15px/1.15 Inter,sans-serif;padding:6px 4px;min-height:42px;border:1px solid #cddad6;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}.pipe button:hover{border-color:var(--ink)}
+.pipe button[aria-pressed=true]{background:var(--eq);border-color:var(--eq);color:#fff}
+.mb{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:center}
+#wV{height:250px;background:#fff;border-radius:12px;cursor:ew-resize;touch-action:pan-y}
+#wT{position:relative;height:24px;margin:0 12px}#wT button{position:absolute;transform:translateX(-50%);font:500 15px Inter,sans-serif;border:0;background:none;color:var(--mute);cursor:pointer;padding:0 4px;white-space:nowrap}#wT button[aria-pressed=true]{color:var(--ink);font-weight:600}
+#wD{position:relative;height:30px;border-bottom:2px solid var(--line)}#wD i{position:absolute;bottom:0;width:3px;height:22px;margin-left:-1.5px;border-radius:2px 2px 0 0;background:var(--aug)}
+#micC{height:var(--zh);background:#fff;border-radius:12px}
+#qz{height:var(--zh);display:flex;flex-direction:column;gap:8px;background:#fff;border-radius:12px;padding:10px 12px}#qz[hidden]{display:none}#qz .seg button{font-size:15px;min-height:34px;padding:5px 11px}
+#qS{flex:1;min-height:0;touch-action:none;cursor:grab;border-radius:10px}
+.bits{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.bits i{font:600 20px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;padding:8px 10px;border-radius:8px;background:var(--tint);color:var(--eq)}.bits.g i{background:#fdf0e7;color:var(--aug)}
+#qI{font:16px/1.45 Inter,sans-serif;color:var(--mute)}#qI b{color:var(--ink);font-weight:600}#qI p{margin:0 0 10px}
+.wire{display:flex;gap:4px;font:600 15px/1.25 Inter,sans-serif}.wire div{padding:7px 11px;border-radius:8px;color:#fff;background:var(--eq);transition:opacity .3s}.wire div+div{background:var(--aug);flex:none}.wire .off{opacity:.35}
+#micT{margin:0 0 10px;font:17px/1.45 Inter,sans-serif}#micT b{display:block;margin-bottom:6px}
+.wins{font:16px/1.7 Inter,sans-serif;color:var(--mute);margin:4px 0 0}.wins button{font:inherit;text-align:left;padding:2px 0;margin-right:18px;border:0;background:none;color:var(--ink);text-decoration:underline;text-decoration-color:#9fc4bc;text-underline-offset:5px;cursor:pointer}.wins button:hover{text-decoration-color:var(--eq)}.wins button[aria-pressed=true]{color:var(--eq);text-decoration:underline 2px var(--eq)}
+table{border-collapse:separate;border-spacing:6px;margin-inline:-6px;width:calc(100% + 12px);font:17px/1.35 Inter,sans-serif;table-layout:fixed}
+th{font-weight:600;font-size:16px;color:var(--mute);text-align:left;padding:4px 8px}
+td{border-radius:10px;padding:12px;background:var(--panel)}td b{display:block;font-weight:600}td.w{background:var(--tint);color:var(--eq)}td.l{background:#fbe6d9;color:#9c3e05}
+th[scope=row]{padding-left:0}#problem .two{align-items:start;margin-top:14px}
+details{border-left:3px solid var(--rule);padding:2px 0 2px 16px;margin:20px 0}details[open]{border-color:var(--eq)}
+summary{font:500 17px Inter,sans-serif;color:var(--eq);padding:9px 0;cursor:pointer}details p,details li{font-size:19px;line-height:1.6}
+.eqn{font-style:italic;text-align:center;font-size:22px!important;overflow-x:auto}
+.recap{border-block:1px solid var(--rule);padding:14px 0;margin:30px 0 0}.recap span{display:block;font:600 15px Inter,sans-serif;color:var(--eq)}
+.end{background:var(--tint);padding-block:40px;margin-top:76px}.end h2{margin-top:0}.end li{margin-bottom:12px}.end ol{padding-left:24px;margin:0}
+pre{background:var(--panel);border-radius:10px;padding:16px;overflow-x:auto;font:15px/1.5 ui-monospace,Consolas,monospace}
+.ct{font:500 .78em Inter,sans-serif;color:var(--mute);white-space:nowrap}.ct a{text-decoration:none;padding:4px 1px}.ct a:hover{text-decoration:underline}
+.refs{font:16px/1.5 Inter,sans-serif;color:var(--mute);padding-left:34px;margin:0}.refs li{margin:0 0 6px;padding:4px 8px;border-radius:8px;overflow-wrap:anywhere}.refs li::marker{font-weight:600;color:var(--ink)}.refs b{font-weight:500;color:var(--ink)}.refs li:target{background:var(--tint)}
+footer{padding-block:26px 56px;font:16px/1.6 Inter,sans-serif;color:var(--mute)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.ctl{flex-wrap:wrap}.ctl .pipe{order:3;flex:1 0 100%;grid-template-columns:repeat(4,minmax(0,1fr))}.mb{grid-template-columns:minmax(0,1fr);gap:12px}.wins button{display:block}.topbar{gap:20px;font-size:17px}.topbar .home{display:none}}
+@media(max-width:600px){body{font-size:19px}h3{font-size:19px}.dek,.lead{font-size:21px}.cap,.read,.wins{font-size:16px}.seg button,.btn{font-size:15px}#say,#micT{font-size:17px}table{width:100%;margin-inline:0}.pl{padding:12px}#pbS text,#gS text,#rS text,#wS text{font-size:13px}#gR,#rR,#wR{font-size:15px}.hero{padding:12px}#mp{--zh:270px;padding:12px}#qz{padding:8px}#qz .seg button{font-size:13px;padding:4px 8px}.wire{font-size:13px}.hg{grid-template-columns:86px minmax(0,1fr);gap:0 8px}.hl>*{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;font-size:13px}.hl b{font-size:16px}.hl i{width:34px;height:34px}.hl div i{display:none}#heroC{height:300px}#say{min-height:100px}h2{font-size:30px;margin-top:60px}table{border-spacing:3px;font-size:13px}td{padding:8px 6px}th{padding:4px 2px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<nav class="topbar band" aria-label="Sections"><a class="home" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#00796a"><rect x="1" y="11" width="4" height="11" rx="1"/><rect x="13" y="8" width="4" height="14" rx="1"/><rect x="19" y="14" width="4" height="8" rx="1"/></g><rect x="7" y="2" width="4" height="20" rx="1" fill="#c4500a"/></svg>The Equalizer</a><a href="#problem">Problem</a><a href="#method">Method</a><a href="#results">Results</a><a href="#cite">Cite</a><a href="#refs">References</a></nav>
+
+<header class="band"><div class="col">
+<h1>The <span id="ttl" aria-label="Equalizer" role="text"></span></h1>
+<p class="dek">Turn up the volume and a neural speech codec gets confused. The words are the same, but it hears a different signal. The fix is a classic idea: send the loudness separately.</p>
+<div class="meta"><div><span>Authors</span>Samir Sadok*, Laurent Girin*, Xavier Alameda-Pineda<br><small>* Equal contribution</small></div><div><span>Affiliations</span>Inria, Univ. Grenoble Alpes, GIPSA-lab</div><div><span>Code</span><a href="https://github.com/samsad35/The-Equalizer">GitHub</a></div></div>
+</div></header>
+
+<section class="band"><div class="wide"><div class="hero">
+<p id="say" aria-live="polite"></p>
+<div class="hg"><div class="hl"><button data-p="in" style="--k:#10201d" aria-label="Play the speech"><i>▶</i><span><b>Speech</b><span id="hS">what you hear</span></span></button><div style="--k:#c4500a"><i>=</i><span><b>Gain</b><span id="hG">sent separately</span></span></div><button data-p="eq" style="--k:#00796a" aria-label="Play the shape"><i>▶</i><span><b>× Shape</b><span id="hQ">to the codec</span></span></button></div>
+<canvas id="heroC" tabindex="0" role="slider" aria-label="Position of the Equalizer along the speech" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"></canvas></div>
+<div class="row" style="margin-top:8px"><label class="vol" for="vol">Volume<input type="range" class="fader" id="vol" min="-6" max="6" step="0.5" value="0"><output id="volO" for="vol">× 1</output></label></div></div>
+<div class="row" style="margin-top:12px"><span class="lab">Recording</span><span class="seg" id="clip" role="group" aria-label="Recording"></span></div>
+<p class="cap"><b>The real method, on real speech,</b> computed in your browser. Left of the handle, the speech is levelled and its gain is set aside. Right of it, nothing is done yet. Heights are compressed so that quiet parts stay visible.</p>
+</div>
+<div class="col"><p style="margin-top:30px">A speech codec squeezes a voice into a few thousand bits per second, then rebuilds it at the other end. Today the best ones are neural networks <span class="ct">[<a href="#ref-1" title="N. Zeghidour et al., SoundStream: an end-to-end neural audio codec">1</a>, <a href="#ref-2" title="A. Défossez et al., High fidelity neural audio compression">2</a>, <a href="#ref-3" title="R. Kumar et al., High-fidelity audio compression with improved RVQGAN">3</a>, <a href="#ref-4" title="D. Xin et al., BigCodec: pushing the limits of low-bitrate neural speech codec">4</a>]</span>. They learn a dictionary of codes <span class="ct">[<a href="#ref-5" title="A. van den Oord et al., Neural discrete representation learning">5</a>]</span>, and describe each slice of sound by the numbers of the closest entries.</p>
+<p>Any slice of speech carries two things. Its <b>gain</b> is how loud it is. Its <b>shape</b> is everything else: the vowel, the voice, the melody. Classical codecs have kept the two apart for decades <span class="ct">[<a href="#ref-6" title="A. Gersho et al., Vector Quantization and Signal Compression">6</a>, <a href="#ref-7" title="A. Spanias et al., Audio Signal Processing and Coding">7</a>, <a href="#ref-8" title="M. Schroeder et al., Code-excited linear prediction (CELP): high-quality speech at very low bit rates">8</a>, <a href="#ref-9" title="J.-M. Valin et al., Definition of the Opus audio codec">9</a>]</span>. Neural codecs mix them.</p></div></section>
+
+<section class="band" id="problem"><div class="col">
+<h2>1. Change the volume, and the codes change</h2>
+<p class="lead">Does a codec give the same description to the same speech, only louder?</p>
+<p>No. We took three neural codecs <span class="ct">[<a href="#ref-3" title="R. Kumar et al., High-fidelity audio compression with improved RVQGAN">3</a>, <a href="#ref-4" title="D. Xin et al., BigCodec: pushing the limits of low-bitrate neural speech codec">4</a>, <a href="#ref-10" title="X. Zhang et al., SpeechTokenizer: unified speech tokenizer for speech language models">10</a>]</span>, changed only the volume of their input, and counted how many codes stayed the same. Drag along the curve.</p></div>
+<div class="wide"><div class="pl">
+<div class="row" style="margin-bottom:12px"><span class="seg" id="pbC" role="group" aria-label="Codec"><button data-v="big" aria-pressed="true">BigCodec</button><button data-v="dac" aria-pressed="false">DAC</button><button data-v="st" aria-pressed="false">SpeechTokenizer</button></span><span class="seg" id="pbM" role="group" aria-label="Measure"><button data-v="dcs" aria-pressed="true">Codes kept</button><button data-v="cos" aria-pressed="false">Direction</button><button data-v="norm" aria-pressed="false">Length</button></span></div>
+<div class="two"><svg class="ch" id="pbS" height="430" role="img" aria-label="Effect of input volume on three codecs"></svg>
+<div><p class="big" id="pbN"></p><p class="read" id="pbR" style="min-height:46px"></p><div class="codes" id="pbG" aria-hidden="true"></div><svg id="pbV" viewBox="0 0 340 300" aria-hidden="true"></svg></div></div></div>
+<p class="cap"><b>How to read it.</b> “Codes kept”: each square is one code out of 100, filled when it is the same as at the original volume (the squares show the share, not specific codes). “Direction” and “Length”: before it becomes a code, each slice of sound is a vector inside the network. The arrows show how far this vector turns and how much it stretches. The angle is the one that matches the average cosine similarity. Averages over 162 minutes of LibriSpeech <span class="ct">[<a href="#ref-11" title="V. Panayotov et al., LibriSpeech: an ASR corpus based on public domain audio books">11</a>]</span>.</p></div>
+<div class="col"><p style="margin-top:26px">With a change of only 4 dB, between 55% and 85% of the codes are different. Both the length and the direction of the internal vectors move, so loudness is mixed into everything the network says.</p>
+<p>Some change is needed, because the codec must convey the new volume somehow. But it spends dictionary entries on “the same sound, a bit louder”. Would these bits be better spent elsewhere?</p>
+<p class="recap"><span>In one sentence</span>Neural codecs entangle what is said with how loud it is.</p></div></section>
+
+<section class="band" id="method"><div class="col">
+<h2>2. The method, from end to end</h2>
+<p class="lead">Take the loudness out before the codec. Put it back after.</p>
+<p>The codec's architecture does not change. We only add a little signal processing at both ends, and train the codec on equalized speech. This is the overview figure of the paper, made live: it carries 120 ms of the recording you chose above. Click any part to zoom in, or play it all.</p></div>
+<div class="wide"><div class="pl" id="mp">
+<div class="map" id="map"><svg id="ov" viewBox="0 0 1200 252" role="img" aria-label="Overview: the input is equalized, coded by the neural codec, and de-equalized with the gains, which travel separately"></svg></div>
+<div class="ctl"><button class="pp" id="run">▶ Play all</button><div class="pipe" id="pipe" role="group" aria-label="Steps"></div><button class="btn" id="mom">Another moment</button></div>
+<div class="mb"><div><canvas id="micC" role="img" aria-label="The current step, drawn on 120 milliseconds of speech"></canvas>
+<div id="qz" hidden><div class="row"><span class="seg" id="qM" role="group" aria-label="Kind of quantization"></span></div><svg class="ch" id="qS" tabindex="0"></svg><div class="wire" id="wire"></div></div></div>
+<div><p id="micT" aria-live="polite"></p><div id="qI" hidden></div></div></div></div>
+<p class="cap"><b>Computed live</b> with the settings used for EnCodec and DAC: windows of 80 ms, one every 40 ms. Each colour is one window. Each drawing is scaled to fill its height. The codec does not run here, so the decoded waveform is drawn equal to the equalized one.</p></div>
+<div class="col">
+<h3>Why the volume no longer matters</h3>
+<p>Suppose the input is twice as loud. Every gain doubles. When we divide by the gain, the factor of two disappears, so the codec receives exactly the same waveform and picks exactly the same codes. The 4-bit gains are measured relative to the loudest one, so they do not change either. Only one number per recording does: the maximum gain. At the other end, it makes the output twice as loud.</p>
+<p>This holds for any deterministic codec, whatever its architecture or training.</p>
+<details><summary>Go deeper: the equations</summary>
+<p><b>Equalize.</b> Frame <i>m</i> is windowed, and its gain <i>g<sub>m</sub></i> is its Euclidean norm. Each frame is divided by its gain, windowed again and added to its neighbours. With <i>p<sub>m</sub></i>(<i>n</i>) the product of the two windows:</p>
+<p class="eqn">s̄(n) = s(n) · A(n),  A(n) = Σ<sub>m</sub> p<sub>m</sub>(n) / g<sub>m</sub></p>
+<p><b>De-equalize.</b> The exact inverse is to multiply by the weighted harmonic mean of the gains, not their ordinary average:</p>
+<p class="eqn">G(n) = Σ<sub>m</sub> p<sub>m</sub>(n) / Σ<sub>m</sub> ( p<sub>m</sub>(n) / g<sub>m</sub> )</p>
+<p>Without a codec or gain rounding, this recovers the signal to numerical precision: above 140 dB of signal-to-noise ratio in all 1,100 tests.</p>
+<p><b>Gains.</b> Each one is divided by the maximum of the recording and rounded to 16 levels on a μ-law scale <span class="ct">[<a href="#ref-12" title="N. S. Jayant et al., Digital Coding of Waveforms: Principles and Applications to Speech and Video">12</a>]</span> (μ = 255), finer for quiet sounds. The windows are Kaiser–Bessel derived <span class="ct">[<a href="#ref-13" title="J. Princen et al., Analysis/synthesis filter bank design based on time domain aliasing cancellation">13</a>]</span>, with 50% overlap.</p>
+<p><b>Assumptions of the invariance.</b> The codec is deterministic, the maximum gain is sent exactly, and the tiny constant that avoids divisions by zero is neglected.</p></details>
+<p class="recap"><span>In one sentence</span>Divide by the loudness, code the rest, multiply back.</p></div></section>
+
+<section class="band" id="results"><div class="col">
+<h2>3. Quality stops depending on the volume</h2>
+<p class="lead">Does it work with real codecs?</p>
+<p>We trained each codec three times from scratch, on the same data:</p>
+<ul><li><b style="color:var(--base)">Base</b>: the usual codec.</li><li><b style="color:var(--aug)">Base-GainAug</b>: the same, trained with random volumes so that it learns to cope <span class="ct">[<a href="#ref-2" title="A. Défossez et al., High fidelity neural audio compression">2</a>, <a href="#ref-14" title="A. Défossez et al., Moshi: a speech-text foundation model for real-time dialogue">14</a>]</span>.</li><li><b style="color:var(--eq)">Eq</b>: the codec with The Equalizer.</li></ul>
+<p>Then we coded 2,620 test recordings at 13 volumes.</p></div>
+<div class="wide"><div class="pl">
+<div class="row" style="margin-bottom:12px"><span class="seg" id="gC" role="group" aria-label="Codec"></span><span class="seg" id="gM" role="group" aria-label="Score"></span></div>
+<div class="row" style="margin-bottom:8px"><span class="lab" id="gL"></span><span class="seg" id="gK" role="group" aria-label="Configuration"></span></div>
+<svg class="ch" id="gS" height="470" role="img" aria-label="Score against input volume for the three training methods"></svg>
+<p class="read" id="gR" style="margin:10px 0 0;min-height:46px"></p></div>
+<p class="cap"><b>The three scores.</b> PESQ <span class="ct">[<a href="#ref-15" title="A. W. Rix et al., Perceptual evaluation of speech quality (PESQ): a new method for speech quality assessment of telephone networks and codecs">15</a>]</span>: how good it sounds, higher is better. STOI <span class="ct">[<a href="#ref-16" title="C. H. Taal et al., A short-time objective intelligibility measure for time-frequency weighted noisy speech">16</a>]</span>: how easy it is to understand, higher is better. MCD <span class="ct">[<a href="#ref-17" title="R. Kubichek, Mel-cepstral distance measure for objective speech quality assessment">17</a>]</span>: how far the spectrum is from the original, lower is better.</p></div>
+<div class="col"><p style="margin-top:26px">The green line is flat. Over the whole range, its PESQ moves by less than 0.001. The usual codec does best near the volume it was trained on and falls away from it: when the input is 12 dB louder, BigCodec drops from 2.30 to 1.45, while Eq stays at 2.43.</p>
+<p>DAC drops even more, from 3.99 to 1.88 with 12 stages. At the original volume, though, that same DAC is slightly ahead of Eq (3.99 against 3.96).</p>
+<p>Training with random volumes helps too, often a lot. It is a serious competitor, and it sends no extra information. So the fair question is: what does each method give <em>for the same number of bits</em>?</p></div></section>
+
+<section class="band"><div class="col">
+<h2>4. Better speech for fewer bits</h2>
+<p>Here are all the codecs together, on one bitrate axis. Sending the gains is not free. It costs 160 bit/s for BigCodec and 100 bit/s for EnCodec and DAC. All the bitrates include it, and the scores are averaged over the 13 volumes.</p></div>
+<div class="wide">
+<div class="pl"><div class="row" style="margin-bottom:12px"><span class="seg" id="rC" role="group" aria-label="Codec"></span><span class="seg" id="rM" role="group" aria-label="Score"></span></div>
+<svg class="ch" id="rS" height="620" role="img" aria-label="Average score against total bitrate"></svg><p class="read" id="rR" style="margin:10px 0 0;min-height:52px"></p><p class="wins" id="wins">Compare: <button data-i="0">EnCodec, same PESQ with fewer bits</button> <button data-i="1">BigCodec, better PESQ at the same bitrate</button> <button data-i="2">DAC, better PESQ with fewer bits</button></p></div>
+<p class="cap"><b>How to read it.</b> Colour is the method, marker is the codec. Further left means fewer bits (the axis is logarithmic, so that the low bitrates have room). For PESQ and STOI, higher is better; for MCD, lower is better. Point at a line to isolate it, choose one codec to zoom in, or use the links under the chart to see one comparison. EnCodec appears here with 2 to 8 stages <span class="ct">[<a href="#ref-18" title="B.-H. Juang et al., Multiple stage vector quantization for speech coding">18</a>]</span>; its own tab adds the version with smaller dictionaries.</p></div>
+<div class="col"><h3>Who wins at the same bitrate?</h3><p>First against the usual codec. Switch to Base-GainAug, the stronger opponent, to see where The Equalizer does not win.</p></div>
+<div class="wide"><div class="row"><span class="lab">The Equalizer against</span><span class="seg" id="sB" role="group" aria-label="Opponent"><button data-v="base" aria-pressed="true">Base</button><button data-v="aug" aria-pressed="false">Base-GainAug</button></span></div>
+<table id="sT" style="margin-top:10px"></table>
+<p class="cap"><b>Average difference</b> between Eq and the other method at the same total bitrate, read along the straight lines of the chart above (for EnCodec, the dashed ones in its own tab). We call it “about equal” below 0.03 PESQ, 0.003 STOI or 0.05 dB MCD, a display threshold and not a statistical test. The EnCodec row varies the dictionary size.</p></div>
+<div class="col"><p style="margin-top:26px">Against the usual codec, The Equalizer wins almost everywhere. Against random-volume training, the result depends on the codec. The gain is clear for <b>EnCodec</b>. For <b>BigCodec</b>, which works at very low bitrates, the cost of the gains cancels most of the PESQ advantage. For <b>DAC</b>, random-volume training is better on two of the three scores.</p>
+<p>The added computation is small: on average between 0.5% and 3.3% of the codec's own processing time on a GPU.</p></div></section>
+
+<section class="band"><div class="col">
+<h2>5. How long should a window be?</h2>
+<p>Short windows follow the loudness closely but send many gains. Long ones are cheap, but leave the ups and downs of speech in the signal. Move the slider to see what the codec would receive, and slide the window along the speech.</p></div>
+<div class="wide"><div class="pl"><div class="row" style="margin-bottom:12px"><span class="seg" id="wC" role="group" aria-label="Codec"><button data-v="big" aria-pressed="false">BigCodec</button><button data-v="enc" aria-pressed="true">EnCodec</button><button data-v="dac" aria-pressed="false">DAC</button></span><span class="seg" id="wM" role="group" aria-label="Score"></span></div>
+<div class="hg"><div class="hl" style="grid-template-rows:1fr 1fr"><div style="--k:#10201d"><span><b>Speech</b><span>and its gain curve</span></span></div><div style="--k:#00796a"><span><b>Equalized</b><span>what the codec gets</span></span></div></div>
+<canvas id="wV" role="img" aria-label="The recording with its gain curve and one window at its real length, above the equalized speech"></canvas>
+<label class="lab" for="wL" style="align-self:center;font-size:16px">Window length</label><div><input type="range" class="fader" id="wL" min="0" max="4" step="1" value="1" style="width:100%;display:block"><div id="wT"></div></div></div>
+<div class="two" style="margin-top:14px"><svg class="ch" id="wS" height="250" role="img" aria-label="Score against window length"></svg><div><p class="big" id="wN" style="color:var(--eq)"></p><p class="read" id="wR" style="margin:0 0 14px"></p><p class="read" id="wB" style="margin:0 0 6px"></p><div id="wD" aria-hidden="true"></div></div></div></div>
+<p class="cap"><b>Scores at the original volume.</b> The rest of the page uses 50 ms for BigCodec and 80 ms for EnCodec and DAC. For DAC, 160 ms gives a slightly better PESQ, but would double the initial buffering in a live system.</p></div></section>
+
+<section class="band end"><div class="col"><h2>What to remember</h2><ol>
+<li><b>Neural codecs mix loudness with content.</b> At ±4 dB, more than half of their codes change.</li>
+<li><b>Separating them is simple.</b> Divide each window by its gain, code the rest, multiply back. The codec keeps its architecture and is retrained on equalized speech.</li>
+<li><b>Quality no longer depends on the volume,</b> from −12 to +12 dB, for the three codecs tested.</li>
+<li><b>It can save bits.</b> EnCodec keeps the same average PESQ with 22.5% fewer. Compared with random-volume training, the benefit is clearest for EnCodec and mixed for BigCodec and DAC.</li>
+<li><b>Tested on speech only.</b> Music and environmental sounds remain an open question.</li></ol></div></section>
+
+<section class="band"><div class="col"><h2 id="cite">Cite this work</h2>
+<button class="btn" id="copy">Copy BibTeX</button>
+<pre id="bib">@misc{sadok2026equalizer,
+  title  = {The Equalizer: Introducing Shape-Gain Decomposition
+            in Neural Speech Codecs},
+  author = {Sadok, Samir and Girin, Laurent and Alameda-Pineda, Xavier},
+  year   = {2026},
+  url    = {https://github.com/samsad35/The-Equalizer}
+}</pre></div></section>
+<section class="band"><div class="col"><h2 id="refs">References</h2>
+<ol class="refs">
+<li id="ref-1">N. Zeghidour, A. Luebs, A. Omran, J. Skoglund, M. Tagliasacchi. <a href="https://doi.org/10.1109/TASLP.2021.3129994">SoundStream: an end-to-end neural audio codec</a>. <i>IEEE/ACM Trans. Audio, Speech, and Language Processing</i>, vol. 30, pp. 495–507, 2022.</li>
+<li id="ref-2">A. Défossez, J. Copet, G. Synnaeve, Y. Adi. <a href="https://arxiv.org/abs/2210.13438">High fidelity neural audio compression</a>. (EnCodec) <i>Trans. on Machine Learning Research</i>, 2023.</li>
+<li id="ref-3">R. Kumar, P. Seetharaman, A. Luebs, I. Kumar, K. Kumar. <a href="https://arxiv.org/abs/2306.06546">High-fidelity audio compression with improved RVQGAN</a>. (DAC) <i>NeurIPS</i>, 2023.</li>
+<li id="ref-4">D. Xin, X. Tan, S. Takamichi, H. Saruwatari. <a href="https://arxiv.org/abs/2409.05377">BigCodec: pushing the limits of low-bitrate neural speech codec</a>. arXiv:2409.05377, 2024.</li>
+<li id="ref-5">A. van den Oord, O. Vinyals, K. Kavukcuoglu. <a href="https://arxiv.org/abs/1711.00937">Neural discrete representation learning</a>. <i>NeurIPS</i>, 2017.</li>
+<li id="ref-6">A. Gersho, R. M. Gray. <b>Vector Quantization and Signal Compression</b>. Kluwer Academic Publishers, 1992.</li>
+<li id="ref-7">A. Spanias, T. Painter, V. Atti. <b>Audio Signal Processing and Coding</b>. John Wiley &amp; Sons, 2007.</li>
+<li id="ref-8">M. Schroeder, B. Atal. <a href="https://doi.org/10.1109/ICASSP.1985.1168147">Code-excited linear prediction (CELP): high-quality speech at very low bit rates</a>. <i>IEEE ICASSP</i>, pp. 937–940, 1985.</li>
+<li id="ref-9">J.-M. Valin, K. Vos, T. Terriberry. <a href="https://www.rfc-editor.org/rfc/rfc6716">Definition of the Opus audio codec</a>. RFC 6716, 2012.</li>
+<li id="ref-10">X. Zhang, D. Zhang, S. Li, Y. Zhou, X. Qiu. <a href="https://arxiv.org/abs/2308.16692">SpeechTokenizer: unified speech tokenizer for speech language models</a>. <i>ICLR</i>, 2024.</li>
+<li id="ref-11">V. Panayotov, G. Chen, D. Povey, S. Khudanpur. <a href="https://doi.org/10.1109/ICASSP.2015.7178964">LibriSpeech: an ASR corpus based on public domain audio books</a>. <i>IEEE ICASSP</i>, pp. 5206–5210, 2015.</li>
+<li id="ref-12">N. S. Jayant, P. Noll. <b>Digital Coding of Waveforms: Principles and Applications to Speech and Video</b>. Prentice Hall, 1985.</li>
+<li id="ref-13">J. Princen, A. Bradley. <a href="https://doi.org/10.1109/TASSP.1986.1164954">Analysis/synthesis filter bank design based on time domain aliasing cancellation</a>. <i>IEEE Trans. Acoustics, Speech, and Signal Processing</i>, vol. 34, no. 5, pp. 1153–1161, 1986.</li>
+<li id="ref-14">A. Défossez, L. Mazaré, M. Orsini, A. Royer, P. Pérez, H. Jégou, E. Grave, N. Zeghidour. <a href="https://arxiv.org/abs/2410.00037">Moshi: a speech-text foundation model for real-time dialogue</a>. arXiv:2410.00037, 2024.</li>
+<li id="ref-15">A. W. Rix, J. G. Beerends, M. P. Hollier, A. P. Hekstra. <a href="https://doi.org/10.1109/ICASSP.2001.941023">Perceptual evaluation of speech quality (PESQ): a new method for speech quality assessment of telephone networks and codecs</a>. <i>IEEE ICASSP</i>, pp. 749–752, 2001.</li>
+<li id="ref-16">C. H. Taal, R. C. Hendriks, R. Heusdens, J. Jensen. <a href="https://doi.org/10.1109/ICASSP.2010.5495701">A short-time objective intelligibility measure for time-frequency weighted noisy speech</a>. <i>IEEE ICASSP</i>, pp. 4214–4217, 2010.</li>
+<li id="ref-17">R. Kubichek. <a href="https://doi.org/10.1109/PACRIM.1993.407206">Mel-cepstral distance measure for objective speech quality assessment</a>. <i>IEEE PACRIM</i>, pp. 125–128, 1993.</li>
+<li id="ref-18">B.-H. Juang, A. H. Gray. <a href="https://doi.org/10.1109/ICASSP.1982.1171604">Multiple stage vector quantization for speech coding</a>. <i>IEEE ICASSP</i>, pp. 597–600, 1982.</li>
+</ol>
+<p class="cap">These are the works this page relies on. The full bibliography is in the paper.</p></div></section>
+<footer class="band"><div class="col">Recordings: LibriSpeech test-clean (CC BY 4.0), speakers 4970, 7021 and 8555. Chart values are read from the vector figures of the paper, except Section 1, digitised from an image (about ±0.005).</div></footer>
+
+<script src="data.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),COL={eq:'#00796a',base:'#2464a2',aug:'#c4500a',ink:'#10201d',mute:'#54635f',line:'#93a5a0',rule:'#dfe7e5'};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sgn=(v,d)=>(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(d),neg=v=>String(v).replace('-','−');
+function seg(id,opts,cur,cb){const el=$(id);if(opts)el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
+  const set=v=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));set(cur);
+  el.onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);cb(b.dataset.v)}};return set}
+function fit(cv){const d=devicePixelRatio||1,w=cv.clientWidth||1,h=cv.clientHeight||1;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return[c,w,h]}
+
+// title: letters and bars move like the bands of an equalizer, only under the pointer
+{const t=$('#ttl');t.innerHTML=[...'Equalizer'].map(c=>`<i aria-hidden="true">${c}</i>`).join('')+'<canvas aria-hidden="true"></canvas>';const L=[...t.querySelectorAll('i')],cv=t.querySelector('canvas'),n=L.length,y=Array(n).fill(1),v=Array(n).fill(0);let raf=0,t0=-1e9,mx=null;
+ const bars=(amp,e)=>{const[c,W,H]=fit(cv),m=Math.max(24,Math.round(W/9)),bw=W/m;for(let b=0;b<m;b++){const q=b/(m-1)*(n-1),i=Math.min(n-2,Math.floor(q)),l=y[i]+(y[i+1]-y[i])*(q-i)+amp*.22*Math.sin(e*13+b*2.4),h=H*.4*Math.max(.12,Math.min(2.4,1+(l-1)*3.4));c.fillStyle=l>1.1?COL.aug:COL.eq;c.fillRect(b*bw+bw*.16,H-h,bw*.68,h)}};
+ const f=now=>{const e=(now-t0)/1000,amp=e<3.2?Math.pow(1-Math.max(0,e)/3.2,1.3):0;let go=amp>0||mx!=null;for(let i=0;i<n;i++){const to=1+amp*(.34*Math.sin(e*6.3+i*1.9)+.2*Math.sin(e*10.1+i*3.3))+(mx==null?0:.52*Math.exp(-(((i-mx)/1.1)**2))-.14);v[i]=(v[i]+(to-y[i])*.16)*.74;y[i]+=v[i];if(Math.abs(v[i])+Math.abs(to-y[i])>.002)go=true}if(!go)y.fill(1);L.forEach((l,i)=>l.style.transform=y[i]===1?'none':`scaleY(${y[i].toFixed(3)})`);bars(amp,e);raf=go?requestAnimationFrame(f):0};
+ const wake=()=>{if(!raf)raf=requestAnimationFrame(f)},ro=new ResizeObserver(()=>{if(!raf)bars(0,0)});ro.observe(cv);
+ if(!still){t.onpointermove=e=>{const b=t.getBoundingClientRect();mx=(e.clientX-b.left)/b.width*n-.5;wake()};t.onpointerleave=t.onpointercancel=()=>{mx=null;wake()}}}
+
+// ---------- The Equalizer (same operations as the reference implementation)
+const FS=16000,wins={};
+function kbd(N){if(wins[N])return wins[N];const I0=x=>{let s=1,t=1;for(let k=1;k<60;k++){t*=(x/2/k)**2;s+=t}return s},H=N/2,c=[];let sum=0;for(let n=0;n<=H;n++){sum+=I0(4*Math.PI*Math.sqrt(Math.max(0,1-((n-H/2)/(H/2))**2)));c.push(sum)}
+  const w=new Float64Array(N);for(let n=0;n<H;n++)w[n]=w[N-1-n]=Math.sqrt(c[n]/sum);return wins[N]=w}
+function equalize(x,N,lam=1){const H=N/2,w=kbd(N),L0=x.length,L=H+L0+(H-L0%H)%H+H,s=new Float64Array(L);let mean=0;for(const v of x)mean+=v;mean/=L0;
+  for(let i=0;i<L;i++){let j=i-H;if(j<0)j=-j;if(j>=L0)j=2*(L0-1)-j;s[i]=lam*(x[j]-mean)}
+  const M=L/H-1,g=new Float64Array(M),A=new Float64Array(L);for(let m=0;m<M;m++){let e=0;for(let k=0;k<N;k++)e+=(s[m*H+k]*w[k])**2;g[m]=Math.sqrt(e);for(let k=0;k<N;k++)A[m*H+k]+=w[k]*w[k]/(g[m]+1e-12)}
+  const gmax=g.reduce((a,b)=>Math.max(a,b),0),idx=Array.from(g,v=>gmax?Math.round(15*Math.log(1+255*v/gmax)/Math.log(256)):0),gq=idx.map(i=>gmax*(256**(i/15)-1)/255);
+  return{s,g,gmax,idx,gq,H,N,L0,A,eq:s.map((v,i)=>v*A[i])}}
+function restore(e){const w=kbd(e.N),B=new Float64Array(e.s.length);e.gq.forEach((g,m)=>{for(let k=0;k<e.N;k++)B[m*e.H+k]+=w[k]*w[k]/(g+1e-12)});return e.eq.map((v,i)=>v/B[i])}
+const crop=(a,e)=>a.subarray(e.H,e.H+e.L0);
+const CL=[['0','“Well I’m going as an engineer”'],['1','“I am going to the court ball”'],['2','“Through the black night rain”']],SND={};
+let E=null,E0=null,x=null,db=0;
+function wave(c,a,x0,y,w,h,amp,col){const n=a.length,mid=y+h/2;c.fillStyle=col;for(let p=0;p<w;p++){let lo=0,hi=0;for(let i=Math.floor(p/w*n),e=Math.max(i+1,Math.floor((p+1)/w*n));i<e&&i<n;i++){if(a[i]<lo)lo=a[i];if(a[i]>hi)hi=a[i]}const t=Math.max(-1,Math.min(1,hi*amp)),b=Math.max(-1,Math.min(1,lo*amp));c.fillRect(x0+p,mid-t*h/2,1,Math.max(1,(t-b)*h/2))}}
+const top=a=>{const b=Float64Array.from(a,Math.abs).sort();return b[Math.floor(b.length*.9995)]}; // ignores isolated clicks
+const peak=a=>{let m=0;for(const v of a)m=Math.max(m,Math.abs(v));return m};
+
+// ---------- hero: speech = gain x shape, on one time axis
+let pos=0,ac=null,node=null,gainN=null,t0=0,src='in',playing=false,touched=false,held=false,bins=null,ref=null;
+function binned(n){if(bins&&bins.n===n&&bins.e===E)return bins;const calc=e=>{const L=e.L0,b={n,e,i:[],q:[],g:[]},rms=(a,p,q)=>{let v=0;for(let k=p;k<q;k++)v+=a[k]*a[k];return Math.sqrt(v/(q-p))},q=crop(e.eq,e),s=crop(e.s,e),A=crop(e.A,e);for(let k=0;k<n;k++){const p=Math.floor(k/n*L),z=Math.floor((k+1)/n*L);b.i.push(rms(s,p,z));b.q.push(rms(q,p,z));b.g.push(1/A[(p+z)>>1])}return b};
+  if(!ref||ref.n!==n||ref.e!==E0){ref=calc(E0);ref.mi=Math.max(...ref.i);ref.mg=Math.max(...ref.g);ref.mq=[...ref.q].sort((a,b)=>a-b)[Math.floor(n*.97)]}return bins=calc(E)}
+let cut=.6,aim=.6,cutR=0;
+function hero(){const[c,W,H]=fit($('#heroC'));if(!E0||!E)return;if(playing)cut=aim=pos;const n=Math.max(44,Math.min(170,Math.round(W/6))),b=binned(n),z=v=>Math.pow(v,.6),bw=W/n,X=k=>(k+.5)*bw,y1=H*.17,h1=H*.16/z(2),y2=H*.61,h2=H*.2/z(2),y3=H*.83,h3=H*.16,cx=cut*W;
+  const bar=(k,y,v,col,al)=>{c.strokeStyle=col;c.globalAlpha=al;c.beginPath();c.moveTo(X(k),y-Math.max(.8,v));c.lineTo(X(k),y+Math.max(.8,v));c.stroke()};
+  const curve=(a,m,y,h,up)=>{const Y=k=>y-up*z(a[k]/m)*h;c.moveTo(X(0),Y(0));for(let k=1;k<n;k++)c.quadraticCurveTo(X(k-1),Y(k-1),(X(k-1)+X(k))/2,(Y(k-1)+Y(k))/2);c.lineTo(X(n-1),Y(n-1))};
+  c.strokeStyle='#a9cfc7';c.lineWidth=1;for(const y of[H*.355,H*.645]){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+  c.lineCap='round';c.lineWidth=Math.max(2,bw*.6);
+  for(let k=0;k<n;k++){const raw=z(b.i[k]/ref.mi),u=Math.max(0,Math.min(1,(cx-X(k))/(W*.035)+.5)),e=u*u*(3-2*u);
+    bar(k,y1,raw*h1,COL.ink,1);bar(k,y3,raw*h3/z(2)*(1-e)+z(Math.min(1,b.q[k]/ref.mq))*h3*e,X(k)<cx?COL.eq:COL.ink,X(k)<cx?1:.38)}
+  c.globalAlpha=1;c.save();c.beginPath();c.rect(0,0,cx,H);c.clip();
+  const gr=c.createLinearGradient(0,y2-H*.2,0,y2);gr.addColorStop(0,'#c4500acc');gr.addColorStop(1,'#c4500a22');c.beginPath();curve(b.g,ref.mg,y2,h2,1);c.lineTo(X(n-1),y2);c.lineTo(X(0),y2);c.closePath();c.fillStyle=gr;c.fill();c.beginPath();curve(b.g,ref.mg,y2,h2,1);c.strokeStyle=COL.aug;c.lineWidth=3;c.lineJoin='round';c.stroke();
+  if(db){c.setLineDash([5,4]);c.lineWidth=2;c.strokeStyle=COL.ink;c.beginPath();curve(ref.g,ref.mg,y2,h2,1);c.stroke()}c.restore();
+  if(db){c.setLineDash([5,4]);c.lineWidth=2;c.strokeStyle='#e8793a';c.beginPath();curve(ref.i,ref.mi,y1,h1,1);curve(ref.i,ref.mi,y1,h1,-1);c.stroke();c.setLineDash([]);c.font='500 14px Inter,sans-serif';c.fillStyle='#54635f';c.textAlign='right';if(W>600)c.fillText('dashed: original volume',W-2,13)}
+  // the handle: what is on its left has gone through the Equalizer
+  c.fillStyle=COL.ink;c.fillRect(Math.max(0,Math.min(W-2,cx-1)),0,2,H);c.font='600 14px Inter,sans-serif';const t='‹ Equalizer ›',w=c.measureText(t).width+20,px=Math.max(0,Math.min(W-w,cx-w/2)),py=H*.355-14;
+  c.beginPath();c.moveTo(px+14,py);c.arcTo(px+w,py,px+w,py+28,14);c.arcTo(px+w,py+28,px,py+28,14);c.arcTo(px,py+28,px,py,14);c.arcTo(px,py,px+w,py,14);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,px+w/2,py+15);c.textAlign='left';c.textBaseline='alphabetic';
+  $('#heroC').setAttribute('aria-valuenow',Math.round(cut*100))}
+function moveCut(v){aim=Math.max(0,Math.min(1,v));if(still){cut=aim;hero();return}if(!cutR)cutR=requestAnimationFrame(function f(){cut+=(aim-cut)*.3;const go=Math.abs(aim-cut)>.0008;if(!go)cut=aim;hero();cutR=go&&!playing?requestAnimationFrame(f):0})}
+function say(){if(!E)return;const lam=10**(db/20),t=db?`× ${lam.toFixed(2)}`:'';let d=0,m=0;E.eq.forEach((v,i)=>{d=Math.max(d,Math.abs(v-E0.eq[i]));m=Math.max(m,Math.abs(v))});const same=d<1e-6*m;
+  $('#hS').textContent=t||'what you hear';$('#hG').textContent=t||'sent separately';$('#hQ').textContent=db&&same?'unchanged':'to the codec';
+  $('#say').innerHTML=db?`<b>${db>0?'Louder':'Quieter'} speech, same shape.</b> Only the gain follows the volume, so the neural codec keeps the same codes.`:'<b>Slide across the speech.</b> The Equalizer brings it to one level and sends its loudness separately.'}
+function setDb(v){db=+v;$('#vol').value=db;const lam=10**(db/20);$('#volO').textContent='× '+(db?lam.toFixed(2):'1');if(!x)return;E=equalize(x,1280,lam);if(gainN&&src!=='eq')gainN.gain.value=.4*lam;say();hero()}
+const icons=()=>document.querySelectorAll('.hl button').forEach(b=>b.querySelector('i').textContent=playing&&b.dataset.p===src?'❚❚':'▶');
+function stop(){playing=false;if(node){node.onended=null;try{node.stop()}catch(e){}node=null}icons()}
+function start(){if(!x)return;stop();ac=ac||new AudioContext();ac.resume();const a=src==='in'?x:crop(E0.eq,E0),b=ac.createBuffer(1,a.length,FS);b.copyToChannel(Float32Array.from(a),0);
+  node=ac.createBufferSource();node.buffer=b;gainN=ac.createGain();gainN.gain.value=.4*(src==='eq'?1:10**(db/20));node.connect(gainN).connect(ac.destination);if(pos>.98)pos=0;const dur=a.length/FS;t0=ac.currentTime-pos*dur;node.start(0,pos*dur);playing=true;icons();
+  node.onended=()=>{stop();pos=0;held=false;cut=aim=1;hero()};const me=node;(function tick(){if(node!==me)return;pos=Math.min(1,Math.max(0,(ac.currentTime-t0)/dur));hero();requestAnimationFrame(tick)})()}
+document.querySelector('.hl').onclick=e=>{const b=e.target.closest('button');if(!b)return;touched=true;if(playing&&src===b.dataset.p){stop();hero()}else{if(!playing&&!held)pos=0;src=b.dataset.p;start()}held=playing||pos>0};
+$('#vol').oninput=e=>{touched=true;if(!playing&&(aim<.25||aim>.9))moveCut(.6);setDb(e.target.value)};
+{const h=$('#heroC'),at=e=>{const r=h.getBoundingClientRect();return(e.clientX-r.left)/r.width},go=v=>{touched=true;if(playing){pos=Math.max(0,Math.min(.97,v));start()}else{held=false;moveCut(v)}};
+h.onpointerdown=e=>go(at(e));h.onpointermove=e=>{if(!playing)go(at(e))};
+h.onkeydown=e=>{const d={ArrowLeft:-.05,ArrowDown:-.05,ArrowRight:.05,ArrowUp:.05}[e.key];if(d){e.preventDefault();go((playing?pos:aim)+d)}}}
+function demo(){const s0=performance.now();(function f(t){if(touched)return;const u=Math.max(0,Math.min(1,(t-s0)/2600)),v=u*u*(3-2*u);cut=aim=.6*v;hero();if(u<1)requestAnimationFrame(f)})(s0)}
+seg('#clip',CL,'0',v=>{touched=true;load(v)});
+let want='0';async function load(k){want=k;stop();try{if(!SND[k]){const r=await fetch(`audio/s${k}.wav`);if(!r.ok)throw 0;SND[k]=Float64Array.from(new Int16Array((await r.arrayBuffer()).slice(44)),v=>v/32768)}}catch(e){$('#say').textContent='The recording could not be loaded.';return}
+  if(k!==want)return;x=SND[k];pos=0;E0=equalize(x,1280);setDb(db);moments();drawW()}
+
+// ---------- code stability
+{let cd='big',m='dcs',i=8;const N={big:'BigCodec',dac:'DAC',st:'SpeechTokenizer'},C={big:'#c98500',dac:COL.eq,st:'#7340a0'},ord=Array.from({length:100},(_,k)=>k).map(k=>[Math.sin(k*127.1+3)*43758.5%1,k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),grid=$('#pbG');grid.innerHTML='<i></i>'.repeat(100);
+ const D={dcs:[0,1,[0,.25,.5,.75,1],v=>Math.round(v*100)+'%'],cos:[.4,1,[.4,.6,.8,1],v=>v.toFixed(1)],norm:[.9,1.45,[.9,1,1.1,1.2,1.3,1.4],v=>v.toFixed(1)]};
+ const vec=$('#pbV'),arrow=(x0,y0,x1,y1,c,w)=>{const l=Math.hypot(x1-x0,y1-y0),u=(x1-x0)/l,q=(y1-y0)/l,bx=x1-u*16,by=y1-q*16;return `<line x1="${x0}" y1="${y0}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x1},${y1}L${bx-q*9},${by+u*9}L${bx+q*9},${by-u*9}Z" fill="${c}"/>`};
+ function vecs(v){const c=C[cd];if(m==='cos'){const t=Math.acos(Math.min(1,v)),R=230,ox=40,oy=262,P=(a,r)=>[ox+r*Math.cos(a),oy-r*Math.sin(a)],b=P(0,R),e=P(t,R),q=P(0,90),z=P(t,90),k=P(t/2,112);
+   vec.innerHTML=`<path d="M${ox},${oy}L${q}A90,90 0 0 0 ${z}Z" fill="${c}" opacity=".18"/><path d="M${P(0,R)}A${R},${R} 0 0 0 ${P(Math.PI/2.3,R)}" fill="none" stroke="#c9d5d2" stroke-dasharray="3 5"/>${arrow(ox,oy,...b,COL.line,5)}${arrow(ox,oy,...e,c,6)}<circle cx="${ox}" cy="${oy}" r="6" fill="${COL.ink}"/><text x="${ox+60}" y="${oy+24}">original volume</text>${t>.12?`<text x="${k[0]}" y="${k[1]+5}" style="fill:${c};font-weight:600;font-size:16px">${Math.round(t*180/Math.PI)}°</text>`:''}`}
+  else{const u=200,ox=30,a=ox+u,b=ox+u*v;vec.innerHTML=`<text x="${ox}" y="74">original volume</text>${arrow(ox,96,a,96,COL.line,6)}<text x="${ox}" y="164" style="fill:${c};font-weight:600">${PB.x[i]?neg((PB.x[i]>0?'+':'')+PB.x[i])+' dB':'original volume'}</text>${arrow(ox,186,b,186,c,8)}<line x1="${a}" x2="${a}" y1="70" y2="215" stroke="${COL.line}" stroke-dasharray="4 4"/><text x="${ox}" y="244" style="font-size:16px;fill:${c};font-weight:600">${Math.abs(v-1)<.0005?'same length':sgn((v-1)*100,1)+'%'}</text>`}}
+ function draw(){const[lo,hi,tk,f]=D[m],v=PB[m][cd][i],a=PB.x[i],k=Math.round(PB.dcs[cd][i]*100);
+  chart($('#pbS'),{x:PB.x,xl:'input volume (dB)',xt:PB.x.filter(v=>v%4===0),lo,hi,yt:tk,yf:f,cur:i,series:['st','dac','big'].map(s=>({n:N[s],c:C[s],p:PB[m][s],dim:s!==cd})),on:n=>{i=n;draw()}});
+  $('#pbN').textContent=m==='dcs'?k+' of 100':m==='cos'?Math.round(Math.acos(Math.min(1,v))*180/Math.PI)+'° away':'× '+v.toFixed(2);$('#pbN').style.color=C[cd];const at=a?`${neg((a>0?'+':'')+a)} dB`:'the original volume';
+  $('#pbR').innerHTML=m==='dcs'?`<b>${N[cd]}</b> keeps ${k} of 100 codes at ${at}.`:m==='cos'?`<b>${N[cd]}</b> at ${at}: the vector turns away from its original direction (average cosine similarity ${v.toFixed(2)}).`:`<b>${N[cd]}</b> at ${at}: average vector length, relative to the original volume.`;
+  grid.style.display=m==='dcs'?'':'none';vec.style.display=m==='dcs'?'none':'';if(m!=='dcs')vecs(v);grid.style.setProperty('--c',C[cd]);[...grid.children].forEach((e,j)=>e.className=ord[j]<k?'':'x')}
+ seg('#pbC',null,cd,v=>{cd=v;draw()});seg('#pbM',null,m,v=>{m=v;draw()});requestAnimationFrame(()=>{draw();const ro=new ResizeObserver(draw);ro.observe($('#pbS'))})}
+
+// ---------- generic line chart
+function chart(s,o){const W=s.clientWidth,H=s.clientHeight||+s.getAttribute('height'),nar=W<520,L=nar?48:o.yl?78:58,R=nar?16:o.pad||(o.big?156:142),T=nar&&o.series[0].n?24+20*Math.ceil(o.series.length/2):24,B=58,GC='#d3dedb',xs=o.xs||o.x,xa=Math.min(...(o.dom||xs)),xb=Math.max(...(o.dom||xs)),X=v=>L+(v-xa)/(xb-xa)*(W-L-R),Y=v=>T+(1-(v-o.lo)/(o.hi-o.lo))*(H-T-B),f=n=>n.toFixed(1);
+  let h=o.yt.map(t=>`<line x1="${L}" x2="${W-R}" y1="${f(Y(t))}" y2="${f(Y(t))}" stroke="${GC}"/><text x="${L-10}" y="${f(Y(t)+5)}" text-anchor="end">${o.yf(t)}</text>`).join('')+(o.yl&&!nar?`<text transform="translate(24 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">${o.yl}</text>`:'');
+  const xt=nar&&o.xt.length>5?o.xt.filter((_,i)=>i%2===0):o.xt;h+=xt.map(t=>`<text x="${f(X(t))}" y="${H-B+23}" text-anchor="middle">${o.xf?o.xf(t):neg((t>0&&!o.xs?'+':'')+t)}</text>`).join('')+`<text x="${(L+W-R)/2}" y="${H-10}" text-anchor="middle" style="font-weight:600">${o.xl}</text>`;
+  if(o.cur!=null&&!o.xs)h+=`<line x1="${f(X(o.x[o.cur]))}" x2="${f(X(o.x[o.cur]))}" y1="${T}" y2="${H-B}" stroke="${COL.ink}" stroke-width="1.5"/>`;
+  const lab=[];o.series.forEach((q,si)=>{const px=q.x||o.x,P=q.p.map((v,i)=>[X(px[i]),Y(v)]);h+=`<g opacity="${q.dim?.38:1}"><polyline points="${P.map(p=>p.map(f)).join(' ')}" fill="none" stroke="${q.c}" stroke-width="${q.dim?2.5:q.w||4}" stroke-linejoin="round"/>${P.map((p,i)=>`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${o.sel?(o.sel[0]===si&&o.sel[1]===i?9:5):i===o.cur?(q.dim||nar?6:9):q.dim||nar?3.5:o.big?6:5}" fill="${q.c}" stroke="#fff" stroke-width="2"/>`).join('')}</g>`;lab.push({n:q.n,c:q.c,y:P[P.length-1][1],dim:q.dim})});
+  if(!lab[0].n);else if(nar)lab.forEach((l,i)=>h+=`<circle cx="${L+6+(i%2)*(W-L)/2}" cy="${11+20*(i>>1)}" r="5" fill="${l.c}"/><text x="${L+16+(i%2)*(W-L)/2}" y="${15+20*(i>>1)}" style="fill:${l.c};font-weight:600">${l.n}</text>`);
+  else{lab.sort((a,b)=>a.y-b.y);for(let i=1;i<lab.length;i++)lab[i].y=Math.max(lab[i].y,lab[i-1].y+(o.big?24:20));const over=lab[lab.length-1].y-(H-B);if(over>0)lab.forEach(l=>l.y-=over);h+=lab.map(l=>`<text x="${W-R+12}" y="${f(l.y+5)}" style="fill:${l.c};font-size:${o.big?18:15}px;font-weight:${l.dim?500:600}">${l.n}</text>`).join('')}
+  if(o.arrow){const[a,b]=o.arrow,p=[X(a[0]),Y(a[1])],q=[X(b[0]),Y(b[1])],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1,u=[dx/l,dy/l],e=[q[0]-u[0]*11,q[1]-u[1]*11],st=[p[0]+u[0]*9,p[1]+u[1]*9];h+=`<path d="M${st.map(f)}L${e.map(f)}" stroke="${COL.ink}" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M${e.map(f)}l${f(-u[0]*10-u[1]*6)},${f(-u[1]*10+u[0]*6)}l${f(u[1]*12)},${f(-u[0]*12)}z" fill="${COL.ink}"/>`}
+  s.innerHTML=h;s.style.touchAction='pan-y';s.style.cursor='crosshair';
+  s.onpointermove=s.onpointerdown=e=>{const r=s.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+   if(o.xs){let b=1e9,hit;o.series.forEach((q,si)=>q.p.forEach((v,i)=>{const d=Math.hypot(X((q.x||o.x)[i])-mx,Y(v)-my);if(d<b){b=d;hit=[si,i]}}));if(b<60&&(!o.sel||hit[0]!==o.sel[0]||hit[1]!==o.sel[1]))o.on(hit);return}
+   if(o.click&&e.type!=='pointerdown')return;let j=0;o.x.forEach((v,i)=>{if(Math.abs(X(v)-mx)<Math.abs(X(o.x[j])-mx))j=i});if(j!==o.cur)o.on(j)}}
+function scale(vals,n=5){let lo=Math.min(...vals),hi=Math.max(...vals);const p=(hi-lo)*.06||.01;lo-=p;hi+=p;const r=(hi-lo)/n,e=10**Math.floor(Math.log10(r)),st=[1,2,2.5,5,10].find(k=>k*e>=r)*e,t=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)t.push(v);const d=Math.max(0,Math.ceil(-Math.log10(st)-1e-9)+(Math.abs(st/e-2.5)<1e-6?1:0));return{lo,hi,yt:t,yf:v=>v.toFixed(d)}}
+
+// ---------- results
+const CN=[['big','BigCodec'],['enc','EnCodec'],['dac','DAC']],MN=[['pesq','PESQ ↑'],['stoi','STOI ↑'],['mcd','MCD ↓']],SN={base:'Base',aug:'Base-GainAug',eq:'Eq'},dg={pesq:2,stoi:3,mcd:2},un={pesq:'PESQ',stoi:'STOI',mcd:'dB MCD'};
+const RATE={big:[800,880,960,1040],enc:[2800,3200,3600,4000],encs:[1000,2000,3000,4000],dac:[3000,4000,5000,6000]},RG={big:160,enc:100,encs:100,dac:100},CFG={big:[1024,2048,4096,8192],enc:[128,256,512,1024],encs:[2,4,6,8],dac:[6,8,10,12]},DB=PB.x,avg=a=>a.reduce((s,v)=>s+v,0)/a.length,kb=v=>(v/1000).toFixed(2).replace(/0$/,'')+' kbit/s';
+const cfgName=(c,k)=>c==='big'||c==='enc'?`${CFG[c][k]} entries`:`${CFG[c][k]} stages`;
+{let c='big',m='pesq',k=3,i=12,hk=null;const svg=$('#gS'),MS=['base','aug','eq'];
+ const tint=(h,a)=>'#'+[1,3,5].map(j=>Math.round(255+(parseInt(h.substr(j,2),16)-255)*a).toString(16).padStart(2,'0')).join('');
+ // every size at once: one panel per method, same vertical scale, darker = larger
+ function drawAll(){const W0=svg.clientWidth,st=W0<760;svg.setAttribute('height',st?850:470);const S=G[c][m],sc=scale(S.flatMap(q=>MS.flatMap(s=>q[s]))),W=svg.clientWidth,n=S.length,f=v=>v.toFixed(1),L=st?46:76,RP=st?54:80,PH=st?270:470,PW=st?W:(W-L+16)/3,T=46,B=st?34:58,xs=DB,Y=v=>T+(1-(v-sc.lo)/(sc.hi-sc.lo))*(PH-T-B),P=MS.map((s,j)=>({s,x:st?L:L+j*PW,w:(st?W-L:PW)-RP,y:st?j*280:0})),X=(q,v)=>q.x+(v+12)/24*q.w;
+  let h='';P.forEach((q,j)=>{const col=COL[q.s];h+=`<g transform="translate(0 ${q.y})"><text x="${f(q.x)}" y="24" style="fill:${col};font-weight:600;font-size:19px">${SN[q.s]}</text>`+sc.yt.map(t=>`<line x1="${f(q.x)}" x2="${f(q.x+q.w)}" y1="${f(Y(t))}" y2="${f(Y(t))}" stroke="#d3dedb"/>`+(st||!j?`<text x="${f(q.x-10)}" y="${f(Y(t)+5)}" text-anchor="end">${sc.yf(t)}</text>`:'')).join('')+[-12,-6,0,6,12].map(t=>`<text x="${f(X(q,t))}" y="${PH-B+23}" text-anchor="middle">${neg((t>0?'+':'')+t)}</text>`).join('');
+   if(hk!=null)h+=`<line x1="${f(X(q,xs[i]))}" x2="${f(X(q,xs[i]))}" y1="${T}" y2="${PH-B}" stroke="${COL.ink}" stroke-width="1.5"/>`;
+   const lab=[],ord=[...Array(n).keys()].sort((a,b)=>(a===hk)-(b===hk));
+   ord.forEach(z=>{const v=S[z][q.s],on=z===hk,cl=on?col:tint(col,[.45,.63,.81,1][z]);h+=`<g opacity="${hk==null||on?1:.35}"><polyline points="${v.map((a,e)=>f(X(q,xs[e]))+','+f(Y(a))).join(' ')}" fill="none" stroke="${cl}" stroke-width="${on?5.5:3.5}" stroke-linejoin="round" stroke-linecap="round"/>${on?`<circle cx="${f(X(q,xs[i]))}" cy="${f(Y(v[i]))}" r="8" fill="${col}" stroke="#fff" stroke-width="2"/>`:''}</g>`;lab.push({z,on,cl,y0:Y(v[12]),y:Y(v[12])})});
+   lab.sort((a,b)=>a.y-b.y);for(let e=1;e<n;e++)lab[e].y=Math.max(lab[e].y,lab[e-1].y+18);const over=Math.max(0,lab[n-1].y-(PH-B-2));if(over){lab[n-1].y-=over;for(let e=n-2;e>=0;e--)lab[e].y=Math.min(lab[e].y,lab[e+1].y-18)}
+   const x1=q.x+q.w;h+=lab.map(l=>`<path d="M${f(x1+4)},${f(l.y0)}L${f(x1+13)},${f(l.y)}" stroke="${l.cl}" stroke-width="2" fill="none"/><text x="${f(x1+16)}" y="${f(l.y+5)}" opacity="${hk==null||l.on?1:.45}" style="font-size:15px;fill:${col};font-weight:${l.on?700:500}">${CFG[c][l.z]}</text>`).join('');
+   h+='</g>'});
+  if(!st)h+=`<text transform="translate(16 ${(T+PH-B)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">${MN.find(q=>q[0]===m)[1]}${m==='mcd'?' (dB)':''}</text>`;
+  h+=`<text x="${f(st?L+(W-L-RP)/2:(L+W-RP)/2)}" y="${st?842:PH-10}" text-anchor="middle" style="font-weight:600">input volume (dB)</text>`;
+  svg.innerHTML=h;svg.style.touchAction='pan-y';svg.style.cursor='crosshair';
+  svg.onpointermove=svg.onpointerdown=e=>{const b=svg.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top,j=st?Math.max(0,Math.min(2,Math.floor(my/280))):Math.max(0,Math.min(2,Math.floor((mx-L)/PW))),q=P[j],ni=Math.max(0,Math.min(12,Math.round((mx-q.x)/q.w*12)));let z=0;S.forEach((o,a)=>{if(Math.abs(Y(o[q.s][ni])+q.y-my)<Math.abs(Y(S[z][q.s][ni])+q.y-my))z=a});if(z!==hk||ni!==i){hk=z;i=ni;draw()}};
+  svg.onpointerleave=e=>{if(e.pointerType==='mouse'){hk=null;draw()}};
+  if(hk==null){const d=s=>Math.max(...S.map(q=>Math.max(...q[s])-Math.min(...q[s])));$('#gR').innerHTML=`<b>Largest change with the volume:</b> ${MS.map(s=>{const v=d(s),t=10**-dg[m];return`<span style="color:${COL[s]};font-weight:600">${SN[s]} ${v<t?'under '+t.toFixed(dg[m]):v.toFixed(dg[m])}</span>`}).join(' · ')} ${un[m]}. Darker means ${c==='dac'?'more stages':'a larger dictionary'}. Point at a curve to follow the same ${c==='dac'?'number of stages':'size'} in the three charts.`}else read(S[hk],hk)}
+ function draw(){if(k==='all')return drawAll();svg.setAttribute('height',470);svg.onpointerleave=null;const S=G[c][m],sc=scale(S.flatMap(q=>[...q.base,...q.aug,...q.eq])),q=S[k];
+  chart($('#gS'),{big:1,yl:MN.find(q=>q[0]===m)[1]+(m==='mcd'?' (dB)':''),x:DB,xl:'input volume (dB)',xt:DB.filter(v=>v%4===0),...sc,cur:i,series:['base','aug','eq'].map(s=>({n:SN[s],c:COL[s],p:q[s],w:s==='eq'?6:4})),on:n=>{i=n;draw()}});read(q,k)}
+ function read(q,k){const a=DB[i];$('#gR').innerHTML=`<b>At ${neg((a>0?'+':'')+a)} dB, ${cfgName(c,k)}:</b> ${['base','aug','eq'].map(s=>`<span style="color:${COL[s]};font-weight:600">${SN[s]} ${q[s][i].toFixed(dg[m])}</span>`).join(' · ')} ${un[m]}. Total bitrate: ${kb(RATE[c][k])} for the two baselines, ${kb(RATE[c][k]+RG[c])} for Eq.`}
+ const cfg=()=>{$('#gL').textContent=c==='dac'?'Coding stages':'Dictionary size';seg('#gK',[...CFG[c].map((v,j)=>[j,v]),['all','All']],k,v=>{k=v==='all'?v:+v;hk=null;draw()})};
+ seg('#gC',CN,c,v=>{c=v;hk=null;cfg();draw()});seg('#gM',MN,m,v=>{m=v;draw()});cfg();const ro=new ResizeObserver(draw);ro.observe($('#gS'))}
+{let c='all',m='pesq',hot=null,win=0;const PR=[{c:'encs',a:['base',3],b:['eq',2]},{c:'big',a:['base',3],b:['eq',1]},{c:'dac',a:['base',1],b:['eq',0]}],K=['base','aug','eq'],NM={big:'BigCodec',enc:'EnCodec (dictionary size)',encs:'EnCodec (stages)',dac:'DAC'},SH={big:'BigCodec',enc:'dictionary',encs:'EnCodec',dac:'DAC'},GR={all:['big','encs','dac'],big:['big'],enc:['encs','enc'],dac:['dac']},svg=$('#rS');
+ const val=(o,s,k,mm=m)=>avg(G[o][mm][k][s]),rt=(o,s,k)=>RATE[o][k]+(s==='eq'?RG[o]:0),mark=(o,x,y,r,c)=>o==='big'?`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`:o==='dac'?`<path d="M${x},${y-r*1.25}L${x+r*1.2},${y+r*.85}H${x-r*1.2}Z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`:o==='encs'?`<rect x="${x-r*.9}" y="${y-r*.9}" width="${r*1.8}" height="${r*1.8}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`:`<path d="M${x},${y-r*1.3}L${x+r*1.3},${y}L${x},${y+r*1.3}L${x-r*1.3},${y}Z" fill="#fff" stroke="${c}" stroke-width="2.5"/>`;
+ function draw(){const W=svg.clientWidth,H=svg.clientHeight,nar=W<520,L=nar?46:78,R=26,two=W<=860,Tp=two?76:58,B=58,GC='#d3dedb',O=GR[c],all=O.flatMap(o=>K.flatMap(s=>[0,1,2,3].map(k=>[rt(o,s,k),val(o,s,k)]))),sc=scale(all.map(p=>p[1]),6),xs=all.map(p=>p[0]),l0=Math.log(Math.min(...xs)*.97),l1=Math.log(Math.max(...xs)*1.03),X=v=>L+(Math.log(v)-l0)/(l1-l0)*(W-L-R),Y=v=>Tp+(1-(v-sc.lo)/(sc.hi-sc.lo))*(H-Tp-B),f=v=>+v.toFixed(1),pr=win>=0?PR[win]:null;
+  {const g=(sc.hi-sc.lo)*.05;if(m==='mcd')sc.hi+=g;else sc.lo-=g}
+  const cand=c==='big'?[800,900,1000,1100,1200]:c==='all'?[800,1000,1500,2000,3000,4000,6000]:c==='enc'?[1000,1500,2000,3000,4000]:[3000,4000,5000,6000];
+  let h=sc.yt.map(t=>`<line x1="${L}" x2="${W-R}" y1="${f(Y(t))}" y2="${f(Y(t))}" stroke="${GC}"/><text x="${L-10}" y="${f(Y(t)+5)}" text-anchor="end">${sc.yf(t)}</text>`).join('')+cand.map(t=>`<line x1="${f(X(t))}" x2="${f(X(t))}" y1="${Tp}" y2="${H-B}" stroke="${GC}"/><text x="${f(X(t))}" y="${H-B+23}" text-anchor="middle">${t/1000}</text>`).join('')+`<text x="${(L+W-R)/2}" y="${H-10}" text-anchor="middle" style="font-weight:600">total bitrate (kbit/s, log scale)</text>`+(nar?'':`<text transform="translate(24 ${(Tp+H-B)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">average ${MN.find(q=>q[0]===m)[1]}${m==='mcd'?' (dB)':''}</text>`);
+  // keys: methods, then codecs
+  let kx=L;K.forEach(s=>{h+=`<line x1="${kx}" x2="${kx+20}" y1="24" y2="24" stroke="${COL[s]}" stroke-width="${s==='eq'?6:4}" stroke-linecap="round"/><text x="${kx+27}" y="29" style="fill:${COL[s]};font-weight:600">${SN[s]}</text>`;kx+=nar?(s==='aug'?134:76):s==='aug'?162:90});
+  const ky=two?50:24,kn={big:'BigCodec',encs:nar?'EnCodec':'EnCodec, stages',enc:nar?'dictionary':'EnCodec, dictionary size',dac:'DAC'},kw=nar?{big:58,encs:54,enc:62,dac:30}:{big:88,encs:134,enc:196,dac:50};{kx=two?nar?10:L+6:kx+30;O.forEach(o=>{h+=mark(o,kx+3,ky,6,COL.ink)+`<text x="${kx+14}" y="${ky+5}">${kn[o]}</text>`;kx+=kw[o]+22})}
+  O.forEach(o=>K.forEach(s=>{const P=[0,1,2,3].map(k=>[f(X(rt(o,s,k))),f(Y(val(o,s,k)))]),dim=hot?hot[0]!==o||hot[1]!==s&&!0:pr?pr.c!==o:false,same=hot&&hot[0]===o;h+=`<g opacity="${dim?(same?.45:.16):1}"><polyline points="${P.join(' ')}" fill="none" stroke="${COL[s]}" stroke-width="${(s==='eq'?5.5:3.5)-(o==='enc'?1:0)}" ${o==='enc'?'stroke-dasharray="6 4"':''} stroke-linejoin="round"/>${P.map((p,k)=>mark(o,p[0],p[1],hot&&!dim&&hot[2]===k?(nar?8:11):nar?(s==='eq'?5.5:4.5):s==='eq'?8:6.5,COL[s])).join('')}</g>`}));
+  // codec names beside their group
+  const hi=m!=='mcd';O.forEach(o=>{const best=k=>{const v=K.map(s=>val(o,s,k));return hi?Math.max(...v):Math.min(...v)},worst=k=>{const v=K.map(s=>val(o,s,k));return hi?Math.min(...v):Math.max(...v)};let x,y,an='middle';
+   if(o==='big'||o==='enc'){const k=o==='big'?0:0;x=X(RATE[o][k]);y=Y(worst(k))+(hi?32:-20);an=o==='big'?'start':'middle'}else{x=X(rt(o,'eq',1));y=Y(best(1))+(hi?-26:40)}
+   h+=`<text x="${f(x)}" y="${f(Math.max(Tp+12,Math.min(H-B-6,y)))}" text-anchor="${an}" style="font-size:${o==='enc'?15:nar?16:21}px;font-weight:600;fill:${COL.ink};paint-order:stroke;stroke:#fff;stroke-width:5px" opacity="${pr&&pr.c!==o?.35:1}">${SH[o]}</text>`});
+  if(pr&&O.includes(pr.c)){const[p,q]=[pr.a,pr.b].map(([s,k])=>[X(rt(pr.c,s,k)),Y(val(pr.c,s,k))]),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=[(q[0]-p[0])/l,(q[1]-p[1])/l],e=[q[0]-u[0]*14,q[1]-u[1]*14];h+=`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="13" fill="none" stroke="${COL.ink}" stroke-width="2.5"/><circle cx="${f(q[0])}" cy="${f(q[1])}" r="13" fill="none" stroke="${COL.ink}" stroke-width="2.5"/>`+(l>32?`<path d="M${f(p[0]+u[0]*14)},${f(p[1]+u[1]*14)}L${f(q[0]-u[0]*25)},${f(q[1]-u[1]*25)}" stroke="${COL.ink}" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M${f(e[0]-u[0])},${f(e[1]-u[1])}l${f(-u[0]*11-u[1]*6)},${f(-u[1]*11+u[0]*6)}l${f(u[1]*12)},${f(-u[0]*12)}z" fill="${COL.ink}"/>`:'')}
+  svg.innerHTML=h;
+  const line=(o,s,k)=>`<b>${NM[o]}</b> <span style="color:${COL[s]};font-weight:600">${SN[s]}</span> (${cfgName(o,k)}, ${kb(rt(o,s,k))}): PESQ ${val(o,s,k,'pesq').toFixed(2)}, STOI ${val(o,s,k,'stoi').toFixed(3)}, MCD ${val(o,s,k,'mcd').toFixed(2)} dB`;
+  $('#rR').innerHTML=hot?line(...hot):pr?`From ${line(pr.c,...pr.a)}<br>to ${line(pr.c,...pr.b)}${pr.c==='dac'?' (slightly worse MCD)':''}`:'Point at a line to read its values.';
+  svg.onpointermove=svg.onpointerdown=e=>{const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let b=34,z=null;O.forEach(o=>K.forEach(s=>{for(let k=0;k<4;k++){const d=Math.hypot(X(rt(o,s,k))-mx,Y(val(o,s,k))-my);if(d<b){b=d;z=[o,s,k]}}}));if(String(z)!==String(hot)){hot=z;draw()}};svg.onpointerleave=()=>{if(hot){hot=null;draw()}}}
+ svg.style.touchAction='pan-y';function setWin(w){win=w;document.querySelectorAll('#wins button').forEach((b,i)=>b.setAttribute('aria-pressed',i===w))}
+ const sc=seg('#rC',[['all','All codecs'],['big','BigCodec'],['enc','EnCodec'],['dac','DAC']],c,v=>{c=v;hot=null;setWin(-1);draw()}),sm=seg('#rM',MN,m,v=>{m=v;hot=null;draw()});
+ $('#wins').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=+b.dataset.i;hot=null;setWin(w===win?-1:w);c='all';m='pesq';sc(c);sm(m);draw()};setWin(-1);const ro=new ResizeObserver(draw);ro.observe(svg)}
+{const TH={pesq:.03,stoi:.003,mcd:.05};function draw(b){$('#sT').innerHTML='<tr><th scope="col"></th>'+MN.map(([,n])=>`<th scope="col">${n.slice(0,4)}</th>`).join('')+'</tr>'+CN.map(([c,n])=>`<tr><th scope="row">${n}</th>`+MN.map(([m])=>{const R=RATE[c],y=G[c][m].map(q=>avg(q[b])),d=[];G[c][m].forEach((q,k)=>{const r=R[k]+RG[c];if(r>R[3])return;let j=0;while(j<2&&R[j+1]<r)j++;d.push(avg(q.eq)-(y[j]+(r-R[j])/(R[j+1]-R[j])*(y[j+1]-y[j])))});
+  const v=avg(d),g=m==='mcd'?-v:v,w=Math.abs(v)<TH[m]?0:Math.sign(g);return `<td class="${w>0?'w':w<0?'l':''}"><b>${w>0?'Eq better':w<0?SN[b]+' better':'About equal'}</b>${sgn(v,m==='stoi'?3:2)}${m==='mcd'?' dB':''}</td>`}).join('')+'</tr>').join('')}
+ seg('#sB',null,'base',draw);draw('base')}
+
+// ---------- window length
+let wc='enc',wm='pesq',wi=1;const WN={big:[400,800,1600,4000,8000,16000],enc:[640,1280,2560,5120,10240],dac:[640,1280,2560,5120,10240]};
+let wAt=null,wraf=0,wcur=null,wx=null;const wC0={};
+function winData(N,n){if(wx!==x){wx=x;for(const k in wC0)delete wC0[k]}const key=N+'/'+n;if(wC0[key])return wC0[key];const e=equalize(x,N),L=e.L0,q=crop(e.eq,e),z=crop(e.s,e),A=crop(e.A,e),o={e,i:[],q:[],g:[]},rms=(a,p,b)=>{let v=0;for(let k=p;k<b;k++)v+=a[k]*a[k];return Math.sqrt(v/(b-p))};
+  for(let k=0;k<n;k++){const p=Math.floor(k/n*L),b=Math.floor((k+1)/n*L);o.i.push(rms(z,p,b));o.q.push(rms(q,p,b));o.g.push(1/A[(p+b)>>1])}const M=a=>Math.max(...a),t=[...o.q].sort((a,b)=>a-b)[Math.floor(n*.97)],f=(a,m)=>{const d=M(a)||1;return a.map(v=>Math.pow(Math.min(1,v/(m||d)),.6))};o.i=f(o.i);o.g=f(o.g);o.q=f(o.q,t);return wC0[key]=o}
+function wPaint(d,N,e){const[c,W,H]=fit($('#wV')),n=d.i.length,bw=(W-20)/n,X=k=>10+(k+.5)*bw,y1=H*.29,h1=H*.2,y2=H*.79,h2=H*.17;
+  // one window, at its real length, snapped to the frames of the method
+  const hop=N/2,L=e.L0,M=e.g.length;let m=wAt==null?e.g.reduce((b,v,i,a)=>v>a[b]?i:b,0):Math.round(wAt*L/hop);m=Math.max(0,Math.min(M-1,m));const w=kbd(N),x0=(m-1)*hop/L*(W-20)+10,ww=N/L*(W-20);
+  const bars=(a,y,h,col)=>{c.strokeStyle=col;c.lineCap='round';c.lineWidth=Math.max(2,bw*.6);for(let k=0;k<n;k++){const v=Math.max(.8,a[k]*h);c.beginPath();c.moveTo(X(k),y-v);c.lineTo(X(k),y+v);c.stroke()}};
+  bars(d.i,y1,h1,'#9fb0ac');bars(d.q,y2,h2,COL.eq);
+  c.save();c.beginPath();c.rect(0,0,W,H);c.clip();c.beginPath();c.moveTo(x0,y1+h1*1.15);for(let i=0;i<=60;i++)c.lineTo(x0+i/60*ww,y1+h1*1.15-w[Math.min(N-1,Math.round(i/60*(N-1)))]*h1*2.3);c.closePath();c.fillStyle=ww<40?'#c4500a59':'#c4500a2e';c.fill();c.strokeStyle='#c4500a';c.lineWidth=1.5;c.stroke();c.fillStyle='#c4500a2e';c.fillRect(x0,H*.56,ww,H*.44);c.restore();
+  c.beginPath();const Y=k=>y1-d.g[k]*h1*1.12-3;c.moveTo(X(0),Y(0));for(let k=1;k<n;k++)c.quadraticCurveTo(X(k-1),Y(k-1),(X(k-1)+X(k))/2,(Y(k-1)+Y(k))/2);c.strokeStyle=COL.aug;c.lineWidth=3.5;c.lineJoin='round';c.stroke();
+  c.strokeStyle=COL.rule;c.lineWidth=1;c.beginPath();c.moveTo(0,H*.56);c.lineTo(W,H*.56);c.stroke();
+  const t='↔ '+N/16+' ms',cx=Math.max(44,Math.min(W-44,x0+ww/2));c.font='600 15px Inter,sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#fff';c.strokeText(t,cx,H*.535);c.fillStyle=COL.aug;c.fillText(t,cx,H*.535);c.textAlign='left'}
+function wShow(anim){if(!x)return;const N=WN[wc][wi],n=Math.max(44,Math.min(190,Math.round(($('#wV').clientWidth||600)/5.5))),to=winData(N,n);cancelAnimationFrame(wraf);
+  if(!anim||still||!wcur||wcur.i.length!==n){wcur=to;wPaint(to,N,to.e);return}const a=wcur,s0=performance.now(),mx=(p,q,u)=>p.map((v,k)=>v+(q[k]-v)*u);(function f(t){const u=Math.max(0,Math.min(1,(t-s0)/420)),v=u*u*(3-2*u);wcur={i:to.i,g:mx(a.g,to.g,v),q:mx(a.q,to.q,v)};wPaint(wcur,N,to.e);if(u<1)wraf=requestAnimationFrame(f)})(s0)}
+function drawW(anim){const n=WN[wc],p=W[wc][wm],N=n[wi],low=wm==='mcd',best=p.indexOf(low?Math.min(...p):Math.max(...p)),set=j=>{if(j!==wi){wi=j;drawW(true)}};
+  chart($('#wS'),{big:1,yl:MN.find(q=>q[0]===wm)[1]+(low?' (dB)':''),x:n.map(v=>Math.log2(v)),xl:'window length (ms)',xt:n.map(v=>Math.log2(v)),xf:v=>Math.round(2**v/16),...scale(p,4),pad:28,cur:wi,click:1,series:[{n:'',c:COL.eq,p}],on:set});
+  const sl=$('#wL');sl.max=n.length-1;sl.value=wi;sl.setAttribute('aria-valuetext',N/16+' milliseconds');sl.oninput=e=>set(+e.target.value);
+  $('#wT').innerHTML=n.map((v,j)=>`<button data-j="${j}" tabindex="-1" aria-pressed="${j===wi}" style="left:${j/(n.length-1)*100}%">${v/16}</button>`).join('');$('#wT').onclick=e=>{const b=e.target.closest('button');if(b)set(+b.dataset.j)};
+  $('#wN').textContent=p[wi].toFixed(wm==='pesq'?2:dg[wm])+' '+un[wm];
+  $('#wR').innerHTML=wi===best?`<b>The best ${MN.find(q=>q[0]===wm)[1].slice(0,4)} of the lengths we tried</b> for this codec.`:wi<best?`<b>Shorter than the best.</b> The curve follows the speech more closely, but there are more gains to send.`:`<b>Longer than the best.</b> Fewer gains to send, but the curve follows the speech less closely, so more ups and downs stay in the signal.`;
+  const gs=FS/(N/2);$('#wB').innerHTML=`<b>${+(4*gs).toFixed(1)} bit/s for the gains:</b> ${+gs.toFixed(1)} per second, 4 bits each`;$('#wD').innerHTML=Array.from({length:Math.max(1,Math.floor(gs))},(_,k)=>`<i style="left:${((k+.5)/gs*100).toFixed(2)}%"></i>`).join('');wShow(anim)}
+$('#wV').onpointermove=$('#wV').onpointerdown=e=>{if(!x||!wcur)return;const b=e.currentTarget.getBoundingClientRect();wAt=Math.max(0,Math.min(1,(e.clientX-b.left-10)/(b.width-20)));wPaint(wcur,WN[wc][wi],winData(WN[wc][wi],wcur.i.length).e)};
+seg('#wC',null,wc,v=>{wc=v;wi=1;drawW(true)});seg('#wM',MN,wm,v=>{wm=v;drawW()});const roW=new ResizeObserver(()=>drawW());roW.observe($('#wS'));
+
+// ---------- method: live overview figure, then the zoom on one step
+const ST=[['Cut','short windows'],['Measure','one gain per window'],['Divide','by its gain'],['Add back','one steady waveform'],['Code shape','nearest entry'],['Code gain','16 levels'],['De-equalize','multiply back']],FC=[COL.base,COL.eq,COL.aug,'#7340a0'];
+const TX=[()=>'<b>Speech is cut into short, overlapping windows.</b> Within 120 ms, the level of the sound already changes a lot.',
+ g=>`<b>Each window gets one number: its gain.</b> It says how loud this window is. The loudest one here is ${(Math.max(...g)/Math.min(...g)).toFixed(0)} times the quietest.`,
+ ()=>'<b>Each window is divided by its own gain.</b> The quiet ones grow, the loud ones shrink. All now have a similar level, and keep their shape.',
+ ()=>'<b>The windows are added back together.</b> The result is an ordinary waveform with the same details as the speech, but a nearly constant level. Quiet background noise comes up too, and the last step takes it back down.',
+ ()=>'<b>Only the number of the closest dictionary entry is sent.</b>Drag the point to change its code. This is a 2D sketch: the real dictionaries are learned and hold 128 to 8,192 entries.',
+ ()=>'<b>Each gain is rounded to one of 16 levels: 4 bits.</b>The μ-law packs the levels where the sound is quiet.',
+ ()=>'<b>The decoder rebuilds the loudness curve from the gains and multiplies.</b> The grey line is the original. With exact gains and no codec, the two match to numerical precision.'];
+$('#pipe').innerHTML=ST.map(([a,b],i)=>`<button data-i="${i}" title="${b}">${a}</button>`).join('');
+let step=2,mo=[],mi=0,st={sep:1,nrm:1,win:0,und:0,code:0},raf=0;
+const TG=[{sep:0,nrm:0,win:1,und:0,code:0},{sep:1,nrm:0,win:0,und:0,code:0},{sep:1,nrm:1,win:0,und:0,code:0},{sep:0,nrm:1,win:0,und:0,code:0},{sep:0,nrm:1,win:0,und:0,code:0},{sep:0,nrm:1,win:0,und:0,code:0},{sep:0,nrm:1,win:0,und:1,code:0}];
+function moments(){const g=E0.g,c=[];for(let m=2;m<g.length-5;m++){const q=[...g.slice(m,m+4)],lo=Math.min(...q),hi=Math.max(...q);if(lo>.012*E0.gmax&&hi>.3*E0.gmax)c.push([hi/lo,m])}c.sort((a,b)=>b[0]-a[0]);mo=[];for(const[,m]of c)if(mo.length<5&&mo.every(k=>Math.abs(k-m)>5))mo.push(m);if(!mo.length)mo=[4];mi=0;fsel=-1;ov();go(step,true)}
+function mic(){const[c,W,H]=fit($('#micC'));if(!E0||!mo.length)return;const H0=E0.H,m0=mo[mi],a=(m0+1)*H0,n=3*H0,w=kbd(1280),g=[0,1,2,3].map(k=>E0.g[m0+k]),pad=W<520?14:34,pw=W-2*pad,X=i=>pad+i/n*pw,s=E0.s.subarray(a,a+n),e=E0.eq.subarray(a,a+n),aS=1/peak(s),aE=1/peak(e),mix=(p,q,t)=>p+(q-p)*t,k=1-st.code;
+  c.font='15px Inter,sans-serif';c.textBaseline='alphabetic';
+  if(k>.01){c.globalAlpha=k;const mid=H/2-6,A=H*.38;
+   c.strokeStyle=COL.rule;c.fillStyle=COL.mute;c.textAlign='center';[0,40,80,120].forEach(t=>{const p=X(t*16);c.beginPath();c.moveTo(p,14);c.lineTo(p,H-26);c.stroke();c.textAlign=t===0?'left':t===120?'right':'center';c.fillText(t+' ms',p,H-8)});c.textAlign='left';
+   if(st.win>.01){c.globalAlpha=k*st.win;for(let f=0;f<4;f++){c.beginPath();let on=false;for(let i=0;i<n;i+=8){const j=i-(f-1)*H0;if(j<0||j>=1280)continue;const y=mid-w[j]*A*1.05;on?c.lineTo(X(i),y):c.moveTo(X(i),y);on=true}c.strokeStyle=FC[f];c.lineWidth=2.5;c.stroke()}c.globalAlpha=k}
+   const line=(fn,col,lw)=>{c.beginPath();let on=false;for(let i=0;i<n;i++){const y=fn(i);if(y==null){on=false;continue}on?c.lineTo(X(i),y):c.moveTo(X(i),y);on=true}c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';c.stroke()};
+   if(st.und>.01){c.globalAlpha=k*st.und;line(i=>mid-s[i]*aS*A,'#b9c6c3',5);c.globalAlpha=k}
+   if(st.sep>.01){const rh=(H-50)/4;for(let f=0;f<4;f++){const cy=mix(mid,24+rh*(f+.5),st.sep),am=mix(A,rh*.52,st.sep);line(i=>{const j=i-(f-1)*H0;if(j<0||j>=1280)return null;const v0=s[i]*w[j]*aS,v1=s[i]*w[j]*w[j]/g[f]*aE;return cy-mix(v0,v1,st.nrm)*am},FC[f],1.4);
+     c.globalAlpha=k*st.sep;c.font='600 14px Inter,sans-serif';c.fillStyle=FC[f];const lx=f<2?X(n)-(W<520?76:120):X(0),t=(st.nrm>.5?'÷ ':'gain ')+g[f].toFixed(2);c.fillText(t,f===1&&W<520?X(n)-60:lx,cy+(f===1||f===2?-rh*.2:4));c.globalAlpha=k}}
+   else{const t=st.und;line(i=>{const v=mix(s[i]*aS,e[i]*aE,st.nrm);return mid-mix(v,s[i]*aS,t)*A},t>.5?COL.ink:st.nrm>.5?COL.eq:COL.ink,1.5);
+     if(t>.01){c.globalAlpha=k*t;const gm=Math.max(...g);line(i=>mid-(1/E0.A[a+i])/gm*A*1.02,COL.aug,3);c.fillStyle=COL.aug;c.font='600 14px Inter,sans-serif';c.fillText('loudness curve',X(0)+4,28)}}
+   c.globalAlpha=1}
+}
+// quantization of the shape (sketch) and of the gains (the real 4-bit coder)
+let qm='one',gm='mu',vec2=[.6,-.02],fsel=-1;
+const rnd=k=>{const v=Math.sin(k*91.7+17.3)*43758.5453;return v-Math.floor(v)},book=(nx,ny,off)=>Array.from({length:nx*ny},(_,j)=>[((j%nx+.5+(rnd(j+off)-.5)*.75)/nx*2-1)*1.5,(Math.floor(j/nx)+.5+(rnd(j+off+500)-.5)*.75)/ny*2-1]),B1=book(8,8,1),BR=[book(4,4,100),book(4,4,200).map(([a,b])=>[a/4,b/4]),book(4,4,300).map(([a,b])=>[a/16,b/16])];
+const near=(B,v)=>{let b=0,d=1e9;B.forEach((q,j)=>{const e=(q[0]-v[0])**2+(q[1]-v[1])**2;if(e<d){d=e;b=j}});return b};
+function cell(B,j){let P=[[-1.5,-1],[1.5,-1],[1.5,1],[-1.5,1]];const a=B[j];B.forEach((q,m)=>{if(m===j)return;const nx=q[0]-a[0],ny=q[1]-a[1],c=(q[0]**2+q[1]**2-a[0]**2-a[1]**2)/2,D=p=>p[0]*nx+p[1]*ny-c,o=[];P.forEach((p,i)=>{const z=P[(i+1)%P.length],d=D(p),e=D(z);if(d<=0)o.push(p);if(d*e<0){const t=d/(d-e);o.push([p[0]+t*(z[0]-p[0]),p[1]+t*(z[1]-p[1])])}});P=o});return P}
+function quant(){const s=$('#qS'),W=s.clientWidth||600,H=s.clientHeight||200,f=v=>v.toFixed(1),I=$('#qI'),one=qm==='one',shape=step===4;
+  seg('#qM',shape?[['one','One big dictionary (BigCodec)'],['many','Several small ones (EnCodec, DAC)']]:[['mu','μ-law levels (used)'],['lin','Evenly spaced levels']],shape?qm:gm,v=>{shape?qm=v:gm=v;quant()});
+  $('#wire').innerHTML=(one?[['Shape: 1 code × 11 bits × 80 per second = 880 bit/s',880],['Gain: 160 bit/s',160]]:[['Shape: 8 codes × 10 bits × 50 per second = 4,000 bit/s',4000],['Gain: 100 bit/s',100]]).map(([t,v],j)=>`<div class="${(j===0)===shape?'':'off'}" style="${j?'':'flex:1'}">${t}</div>`).join('');
+  if(shape){const X=v=>(v+1.5)/3*W,Y=v=>(1-v)/2*H,pt=p=>f(X(p[0]))+','+f(Y(p[1])),v=vec2,B=one?B1:BR[0],j=near(B,v);
+    let h=B.map((_,k)=>`<polygon points="${cell(B,k).map(pt).join(' ')}" fill="${k===j?'#c5e6df':'#f2f7f5'}" stroke="#fff" stroke-width="2"/>`).join('')+B.map((q,k)=>`<circle cx="${f(X(q[0]))}" cy="${f(Y(q[1]))}" r="${k===j?6.5:3.5}" fill="${k===j?COL.eq:COL.line}"/>`).join('');
+    const codes=[j],left=[];let at=B[j];const D=()=>Math.hypot(v[0]-at[0],v[1]-at[1]);left.push(D());
+    const arr=(p,q,c)=>`<line x1="${f(X(p[0]))}" y1="${f(Y(p[1]))}" x2="${f(X(q[0]))}" y2="${f(Y(q[1]))}" stroke="${c}" stroke-width="2.5"/>`,col=[COL.eq,'#7340a0',COL.base];
+    if(!one)[1,2].forEach(k=>{const from=at,res=[v[0]-at[0],v[1]-at[1]],n=near(BR[k],res);h+=BR[k].map(q=>`<circle cx="${f(X(from[0]+q[0]))}" cy="${f(Y(from[1]+q[1]))}" r="${k===1?2.6:1.5}" fill="${col[k]}" opacity=".6"/>`).join('');at=[from[0]+BR[k][n][0],from[1]+BR[k][n][1]];h+=arr(from,at,col[k])+`<circle cx="${f(X(at[0]))}" cy="${f(Y(at[1]))}" r="${k===1?5:4}" fill="${col[k]}"/>`;codes.push(n);left.push(D())});
+    else h+=`<line x1="${f(X(v[0]))}" y1="${f(Y(v[1]))}" x2="${f(X(at[0]))}" y2="${f(Y(at[1]))}" stroke="${COL.ink}" stroke-width="2" stroke-dasharray="4 4"/>`;
+    if(!one){const z=3,rr=Math.min(W<420?48:72,H*.36),vx=X(v[0]),vy=Y(v[1]),cx=vx<W*.45?W-rr-10:rr+10,cy=H-rr-10;h=`<defs><clipPath id="lens"><circle cx="${cx}" cy="${cy}" r="${rr}"/></clipPath></defs><g id="qg">${h}</g><circle cx="${cx}" cy="${cy}" r="${rr}" fill="#fff"/><g clip-path="url(#lens)"><use href="#qg" transform="translate(${f(cx-z*vx)} ${f(cy-z*vy)}) scale(${z})"/><circle cx="${cx}" cy="${cy}" r="5" fill="${COL.ink}" stroke="#fff" stroke-width="2"/></g><circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="${COL.ink}" stroke-width="2.5"/><text x="${cx}" y="${cy-rr-8}" text-anchor="middle" style="fill:${COL.ink};font-weight:600;paint-order:stroke;stroke:#f2f7f5;stroke-width:4px">zoom × 3</text>`}
+    h+=`<circle cx="${f(X(v[0]))}" cy="${f(Y(v[1]))}" r="${one?10:13}" fill="${one?COL.ink:'none'}" stroke="${one?'#fff':COL.ink}" stroke-width="2.5"/>`;
+    const tl=X(v[0])>W-130;h+=`<text x="${f(X(v[0])+(tl?-18:18))}" y="${f(Math.max(18,Y(v[1])-14))}" text-anchor="${tl?'end':'start'}" style="fill:${COL.ink};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px">vector to code</text>`;
+    s.innerHTML=h;s.setAttribute('role','img');s.setAttribute('aria-label','Sketch of a dictionary: drag the vector, or use the arrow keys, and the closest entry lights up');s.style.cursor='grab';s.style.touchAction='none';
+    I.innerHTML=(one?`<div class="bits"><b>Code sent</b><i>${j}</i></div><p>The decoder looks up entry ${j}. What is lost is the dashed line. BigCodec with 2,048 entries: 11 bits per code.</p>`:`<div class="bits"><b>Codes sent</b>${codes.map((c,k)=>`<i style="color:${col[k]}">${c}</i>`).join('')}</div><p>Each stage codes what the one before missed. Left to go: ${left.map(d=>Math.round(d/left[0]*100)+'%').join(' → ')}. EnCodec has up to 8 stages.</p>`);
+    const put=e=>{const q=s.getBoundingClientRect();vec2=[Math.max(-1.45,Math.min(1.45,(e.clientX-q.left)/q.width*3-1.5)),Math.max(-.95,Math.min(.95,1-(e.clientY-q.top)/q.height*2))];quant()};
+    s.onpointerdown=e=>{halt();try{s.setPointerCapture(e.pointerId)}catch(z){}put(e)};s.onpointermove=e=>{if(e.buttons)put(e)};
+    s.onkeydown=e=>{const d={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,.05],ArrowDown:[0,-.05]}[e.key];if(d){e.preventDefault();vec2=[Math.max(-1.45,Math.min(1.45,vec2[0]+d[0])),Math.max(-.95,Math.min(.95,vec2[1]+d[1]))];quant()}};return}
+  // gains of the whole recording, relative to the loudest one
+  const g=Array.from(E0.g,v=>v/E0.gmax),n=g.length,lev=j=>gm==='mu'?(256**(j/15)-1)/255:j/15,code=u=>gm==='mu'?Math.round(15*Math.log(1+255*u)/Math.log(256)):Math.round(15*u),L=8,R=W<420?34:92,T=12,Bm=30,X=i=>L+(i+.5)/n*(W-L-R),Y=v=>T+(1-v)*(H-T-Bm),bw=(W-L-R)/n;
+  if(fsel<0||fsel>=n)fsel=mo[mi]+2;const u=g[fsel],q=code(u),d=lev(q);
+  let h='';for(let j=0;j<16;j++){const on=j===q;h+=`<line x1="${L}" x2="${W-R}" y1="${f(Y(lev(j)))}" y2="${f(Y(lev(j)))}" stroke="${on?COL.aug:'#d3dedb'}" stroke-width="${on?2:1}"/>`}
+  h+=g.map((v,i)=>`<rect x="${f(X(i)-bw/2+.4)}" y="${f(Y(lev(code(v))))}" width="${f(Math.max(1,bw-.8))}" height="${f(Math.max(.5,Y(0)-Y(lev(code(v)))))}" fill="${COL.aug}" opacity="${i===fsel?1:.4}"/>`).join('')+`<polyline points="${g.map((v,i)=>f(X(i))+','+f(Y(v))).join(' ')}" fill="none" stroke="${COL.ink}" stroke-width="2" stroke-linejoin="round"/><circle cx="${f(X(fsel))}" cy="${f(Y(u))}" r="6" fill="${COL.ink}" stroke="#fff" stroke-width="2"/><text x="${W-R+8}" y="${f(Y(d)+5)}" style="fill:${COL.aug};font-weight:600">${W<420?q:'level '+q}</text><text x="${L}" y="${H-8}">time →</text><text x="${W-R}" y="${H-8}" text-anchor="end">line: exact gain, bars: decoded</text>`;
+  s.innerHTML=h;s.setAttribute('role','img');s.setAttribute('aria-label','Gains of the recording and their 16 levels. Point at a moment, or use the left and right arrow keys');s.style.cursor='crosshair';s.style.touchAction='pan-y';
+  const aud=g.filter(v=>v>.01),err=aud.map(v=>Math.abs(lev(code(v))/v-1)).sort((a,b)=>a-b),med=err[err.length>>1],lost=aud.filter(v=>code(v)===0).length,pc=v=>(v*100).toFixed(v<.1?1:0)+'%';
+  I.innerHTML=`<div class="bits g"><b>Code sent</b>${[...q.toString(2).padStart(4,'0')].map(b=>`<i>${b}</i>`).join('')}</div><p><b>${pc(u)}</b> of the loudest, decoded as <b>${pc(d)}</b>.</p><p>Above 1% of the loudest: typical error <b>${Math.round(med*100)}%</b>, <b>${lost} of ${aud.length}</b> gains rounded to silence.</p>`;
+  const put=e=>{const b=s.getBoundingClientRect(),k=Math.max(0,Math.min(n-1,Math.floor((e.clientX-b.left-L)/bw)));if(k!==fsel){fsel=k;quant()}};s.onpointermove=put;s.onpointerdown=e=>{halt();put(e)};s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();fsel=Math.max(0,Math.min(n-1,fsel+d));quant()}}}
+const roQ=new ResizeObserver(()=>{if(E0&&mo.length&&(step===4||step===5))quant()});roQ.observe($('#qz'));
+const ACT=[['a','b'],['c'],['c','d'],['d','e'],['f'],['q'],['q','g','h']];
+function light(){document.querySelectorAll('#ov g[data-k]').forEach(g=>g.style.opacity=ACT[step].includes(g.dataset.k)?1:.3);const m=$('#map');if(m.scrollWidth>m.clientWidth+4){const c=[60,180,240,350,594,594,1000][step]/1200*m.scrollWidth;m.scrollTo({left:c-m.clientWidth/2,behavior:still?'auto':'smooth'})}}
+function ov(){if(!E0||!mo.length)return;const H0=E0.H,m0=mo[mi],a=(m0+1)*H0,n=3*H0,w=kbd(1280),g=[0,1,2,3].map(k=>E0.g[m0+k]),s=E0.s.subarray(a,a+n),e=E0.eq.subarray(a,a+n),pS=1/peak(s),pE=1/peak(e),f=v=>v.toFixed(1);
+  const wav=(fn,x0,cy,W,h,col,lw=1.1)=>{let d='',on=false;const st=n/(W*1.6);for(let p=0;p<W*1.6;p++){let lo=1e9,hi=-1e9;for(let i=Math.floor(p*st);i<(p+1)*st&&i<n;i++){const v=fn(i);if(v==null)continue;if(v<lo)lo=v;if(v>hi)hi=v}if(hi<-1e8){on=false;continue}const X=f(x0+p/1.6);d+=`${on?'L':'M'}${X},${f(cy-hi*h)}L${X},${f(cy-lo*h)}`;on=true}return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-linejoin="round"/>`};
+  const fr=(k,i)=>{const j=i-(k-1)*H0;return j<0||j>=1280?null:w[j]},RY=k=>84+k*34,hit=(x,y,W,H)=>`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="transparent"/>`,lab=(x,t1,t2)=>`<text x="${x}" y="229" text-anchor="middle" style="fill:${COL.ink};font-weight:600">${t1}</text>${t2?`<text x="${x}" y="246" text-anchor="middle" style="font-size:14px">${t2}</text>`:''}`,num=(x,y,t,c=COL.eq)=>`<circle cx="${x}" cy="${y}" r="12" fill="${c}"/><text x="${x}" y="${y+5}" text-anchor="middle" style="fill:#fff;font-weight:600">${t}</text>`,ar=(x0,x1,y=135)=>`<path d="M${x0},${y}H${x1-6}" stroke="${COL.ink}" stroke-width="2"/><path d="M${x1},${y}l-9,-5v10z" fill="${COL.ink}"/>`;
+  const box=(x,t)=>`<rect x="${x}" y="62" width="256" height="146" rx="14" fill="#fff" stroke="${COL.eq}" stroke-width="2"/>`,pill=(x,sg)=>`<rect x="${x}" y="69" width="66" height="132" rx="20" fill="#fdf0e7" stroke="${COL.aug}" stroke-width="2"/>${[0,1,2,3].map(k=>`<text x="${x+33}" y="${RY(k)+5}" text-anchor="middle" style="fill:${COL.aug};font-weight:600">${sg} ${sg==='×'?'ĝ':'g'}<tspan dy="4" style="font-size:11px">${k+1}</tspan></text>`).join('')}`;
+  const G=(k,s,h)=>`<g data-k="${k}" data-s="${s}">${h}</g>`;
+  $('#ov').innerHTML=box(112)+box(832)+
+   G('a',0,hit(0,62,108,190)+wav(i=>s[i]*pS,2,135,86,54,COL.ink)+ar(92,110)+lab(45,'Input'))+
+   G('b',0,hit(114,64,84,142)+[0,1,2,3].map(k=>wav(i=>{const q=fr(k,i);return q==null?null:s[i]*q*pS},122,RY(k),76,15.5,FC[k])).join(''))+
+   G('c',1,pill(206,'÷')+`<path d="M239,69V26H534" fill="none" stroke="${COL.aug}" stroke-width="2.5"/><path d="M544,26l-11,-6v12z" fill="${COL.aug}"/>`)+
+   G('d',2,hit(276,64,90,142)+[0,1,2,3].map(k=>wav(i=>{const q=fr(k,i);return q==null?null:s[i]*q*q/g[k]*pE},282,RY(k),76,15.5,FC[k])).join(''))+
+   G('e',3,hit(370,72,110,180)+wav(i=>e[i]*pE,388,135,86,54,COL.eq)+lab(431,'Equalized'))+
+   G('q',5,`<rect x="546" y="3" width="96" height="46" rx="10" fill="#fff" stroke="${COL.aug}" stroke-width="2.5"/><text x="570" y="24" text-anchor="middle" style="fill:${COL.aug};font-weight:600;font-size:17px">Q</text><text x="570" y="41" text-anchor="middle" style="font-size:13px">4 bits</text><path d="M596,42h7v-4h7v-6h7v-9h7v-13h8" fill="none" stroke="${COL.aug}" stroke-width="2.5"/><path d="M642,26H959V58" fill="none" stroke="${COL.aug}" stroke-width="2.5"/><path d="M959,69l-6,-11h12z" fill="${COL.aug}"/>`+num(660,46,3,COL.aug))+
+   G('f',4,ar(476,494)+`<rect x="496" y="62" width="196" height="146" rx="14" fill="#fff" stroke="${COL.ink}" stroke-width="2"/><path d="M508,76L564,102V168L508,194Z" fill="#e4ebe9" stroke="${COL.ink}" stroke-width="1.5"/><rect x="573" y="111" width="42" height="48" rx="6" fill="${COL.ink}"/><path d="M680,76L624,102V168L680,194Z" fill="#e4ebe9" stroke="${COL.ink}" stroke-width="1.5"/><text x="537" y="140" text-anchor="middle" style="font-size:13px;fill:${COL.ink}">Encoder</text><text x="594" y="131" text-anchor="middle" style="fill:#fff;font-weight:600">VQ</text>${[0,1,2,3,4,5,6,7].map(j=>`<circle cx="${581+(j%4)*8.7}" cy="${141+(j>>2)*8}" r="${j===5?3.6:2}" fill="${j===5?"#ffb488":"#8fb5ac"}"/>`).join("")}<text x="652" y="140" text-anchor="middle" style="font-size:13px;fill:${COL.ink}">Decoder</text>`+lab(594,'Neural codec','retrained, same architecture')+num(496,62,2,COL.ink))+
+   G('g',6,ar(692,712)+wav(i=>e[i]*pE,718,135,86,54,COL.eq)+ar(808,830)+lab(761,'Decoded')+[0,1,2,3].map(k=>wav(i=>{const q=fr(k,i);return q==null?null:e[i]*q*pE},842,RY(k),76,15.5,FC[k])).join('')+pill(926,'×')+[0,1,2,3].map(k=>wav(i=>{const q=fr(k,i);return q==null?null:s[i]*q*q*pS},1002,RY(k),76,15.5,FC[k])).join('')+lab(960,'De-equalize','multiply by the loudness')+num(832,62,4))+
+   G('h',6,ar(1088,1108)+wav(i=>s[i]*pS,1112,135,86,54,COL.ink)+lab(1154,'Output'))+
+   `<g data-k="z" data-s="2" style="pointer-events:none">${''}</g>`+lab(240,'Equalize','cut, divide, add back')+num(112,62,1);light()}
+$('#ov').onclick=e=>{const g=e.target.closest('g[data-s]');if(g){halt();go(+g.dataset.s);frame()}};
+// bring the whole panel into view when it fits the screen
+function frame(){const q=$('#mp').getBoundingClientRect();if(innerWidth>760&&(q.top<62||q.bottom>innerHeight))scrollBy({top:q.top-60-Math.max(4,Math.min(12,(innerHeight-60-q.height)/2)),behavior:still?'auto':'smooth'})}
+let runT=0;function halt(){clearTimeout(runT);runT=0;$('#run').textContent='▶ Play all'}
+$('#run').onclick=()=>{if(runT){halt();return}frame();$('#run').textContent='❚❚ Pause';let k=step===6?0:step;(function f(){go(k);if(++k<7)runT=setTimeout(f,3800);else runT=setTimeout(halt,1500)})()};
+function go(i,now){step=i;light();const Z=i===4||i===5;$('#qz').hidden=$('#qI').hidden=!Z;$('#micC').style.display=Z?'none':'';if(Z)quant();document.querySelectorAll('#pipe button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));if(mo.length)$('#micT').innerHTML=TX[i]([0,1,2,3].map(k=>E0.g[mo[mi]+k]));
+  cancelAnimationFrame(raf);const a={...st},b=TG[i];if(now||still){st={...b};mic();return}const t1=performance.now();(function f(t){const u=Math.max(0,Math.min(1,(t-t1)/750)),v=u*u*(3-2*u);for(const k in b)st[k]=a[k]+(b[k]-a[k])*v;mic();if(u<1)raf=requestAnimationFrame(f)})(t1)}
+$('#pipe').onclick=e=>{const b=e.target.closest('button');if(b){halt();go(+b.dataset.i);frame()}};$('#mom').onclick=()=>{mi=(mi+1)%mo.length;fsel=-1;ov();go(step,true)};
+const roC=new ResizeObserver(()=>{hero();mic()});roC.observe($('#heroC'));roC.observe($('#micC'));
+// menu: mark the section being read
+{const A=[...document.querySelectorAll('.topbar a:not(.home)')],T=A.map(a=>$(a.getAttribute('href')));let cur;const nav=$('.topbar'),up=()=>{const end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;let k=-1;T.forEach((t,i)=>{if(end||t.getBoundingClientRect().top<innerHeight*.35)k=i});if(k===cur)return;cur=k;A.forEach((a,i)=>i===k?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));if(nav.scrollWidth>nav.clientWidth)nav.scrollTo({left:k<0?0:A[k].offsetLeft-nav.clientWidth/2+A[k].offsetWidth/2})};addEventListener('scroll',up,{passive:true});addEventListener('resize',up);up()}
+$('#copy').onclick=e=>{const b=e.target,t=$('#bib').textContent,sel=()=>{const r=document.createRange();r.selectNodeContents($('#bib'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'};try{navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy BibTeX',1500)},sel)}catch(x){sel()}};
+step=0;st={...TG[0]};
+load('0').then(()=>{if(still)return;const o=new IntersectionObserver(q=>{if(q.some(v=>v.isIntersecting)){o.disconnect();if(!touched)demo()}},{threshold:.6});o.observe($('#heroC'))});
+}
+</script>
+</body></html>
